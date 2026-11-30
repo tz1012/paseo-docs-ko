@@ -23,6 +23,7 @@ category: Plugins
 - 작업공간 헤더의 [버튼](#header-buttons)과 새 작업공간 화면의 [필드](#new-workspace-items)
 - Settings → Appearance의 [설정 화면](#settings-screens), 밝은 테마와 어두운 테마
 - 변환하거나 데몬에서 푸시하는 에이전트 타임라인 행
+- 데스크톱, 웹, 모바일 클라이언트에 전달되며 탭했을 때 열 대상을 직접 지정할 수 있는 [알림](#notifications)
 - 데몬 옆에서 실행되는 스키마 검증 RPC 핸들러 및 이벤트 스트림
 - 작업공간, 작업 트리 및 에이전트 작업을 변경하거나 관찰하는 [훅](/docs/plugins/hooks)
 - [에이전트 공급자](/docs/plugins/providers), [사용량 소스](#usage-sources), [작업 트리 관리자](#worktree-managers)
@@ -585,6 +586,7 @@ interface UsageSourceRegistration {
   label: string;
   icon?: string;
   provider?: string;
+  providers?: readonly string[];
   input: ZodType;
   discover(scope: UsageScope): Promise<UsageAccount[]>;
   fetch(input: unknown): Promise<UsageReport>;
@@ -615,6 +617,8 @@ type UsageProblem =
 저장소를 스캔하거나 전역 검색에서 에이전트를 스캔해서는 안 됩니다. 검색은 조회 작업이며 에이전트 수명
 주기 훅은 없습니다. 닫힌 에이전트는 재개될 때까지 세션 범위가 없습니다.
 
+호스트의 사용량 목록은 구성 디렉터리나 자격 증명 저장소의 위치를 환경 변수로 지정한 활성 공급자마다 세션 검색을 한 번씩 실행합니다. 따라서 사용자 지정 공급자의 에이전트를 실행하기 전에도 해당 공급자의 로그인이 표시됩니다. 데몬은 `providers` 목록에 기반 공급자의 ID(다른 공급자를 확장하지 않으면 자체 ID)를 명시한 **사용량 소스에만** 이 검색 범위를 전달합니다. 이때 `model`은 생략하며 `env`에는 비밀 정보 없이 위치를 알려 주는 다음 환경 변수만 포함합니다. `HOME`, `USERPROFILE`, `USER`, `APPDATA`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `CLAUDE_CONFIG_DIR`, `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `CODEX_HOME`, `OPENCODE_CONFIG_DIR`, `OPENCODE_DB`, `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, `PI_PROFILE`, `OMP_PROFILE`, `KIMI_CODE_HOME`, `AGENT_CLI_CREDENTIAL_STORE`. 인증 토큰, API 키, 그 밖의 환경 변수는 제외합니다. 데몬은 이렇게 찾은 로그인의 `harness`를 해당 공급자의 라벨로 설정하므로 로그인에 실패하면 공급자 이름이 표시됩니다. 전역 검색에서 먼저 찾은 로그인은 기존 `harness`를 유지합니다.
+
 입력값은 자격 증명 저장소를 지정하며, 입력값이나 보고서에 자격 증명을 넣어서는 안 됩니다. Paseo는
 `fetch()`를 호출하기 전에 각 입력값을 스키마로 검증합니다. 모든 범위에서 같은 키는 같은 보고서를
 의미하며, 순서가 지정된 로그인 입력값이 일치할 때만 가져오기가 5분 캐시를 공유합니다. 각 로그인
@@ -628,14 +632,13 @@ type UsageProblem =
 | Claude | `anthropic/…` 모델을 사용하는 `pi`, `omp` | 해당 하네스의 Anthropic 로그인 저장소 |
 | Codex | `codex` | `CODEX_HOME/auth.json` 또는 기본값 |
 | Codex | `openai/…` 모델을 사용하는 `pi`, `opencode`, `omp` | 해당 하네스의 OpenAI 로그인 저장소 |
-| Cursor | `cursor` | 해당 세션의 `XDG_CONFIG_HOME`, `APPDATA` 또는 홈 디렉터리에 있는 cursor-agent의 `auth.json` |
+| Cursor | `cursor` | 해당 세션의 `XDG_CONFIG_HOME`, `APPDATA` 또는 홈 디렉터리에 있는 cursor-agent의 `auth.json`. macOS에서는 `AGENT_CLI_CREDENTIAL_STORE=file`로 설정하지 않으면 키체인을 사용함 |
 | Muse | `muse` | 해당 세션 자체의 Muse 시작/구성 |
 | 기타 내장 소스 | 모두 | 세션 검색 없음 |
 
 Claude는 Bedrock, Vertex 및 외부 `ANTHROPIC_BASE_URL` 세션을 제외합니다. Codex는
 `OPENAI_BASE_URL`이 설정된 세션을 제외합니다. Cursor는 `CURSOR_API_KEY` 또는 `CURSOR_AUTH_TOKEN`으로
-인증하는 세션과 로그인을 키체인에 저장하는 macOS 세션을 제외합니다. macOS에서는
-`AGENT_CLI_CREDENTIAL_STORE=file`을 설정하지 않는 한 키체인이 기본값입니다.
+인증하는 세션을 제외합니다.
 
 안정적인 계정 키를 사용하세요. 키는 `[A-Za-z0-9._-]`의 1~128자로, 할당량이 측정되는 계정이나 조직을 식별하고 토큰 교체 후에도 유지되어야 합니다. 자격 증명이나 원본 이메일을 키로 사용하지 마세요. 민감한 안정적 식별자에는 `hashAccountKey()`를 사용하고, 계정 메타데이터를 사용할 수 없으면 저장소 위치 식별자를 사용하세요. 레이블은 계정 이름을 표시할 수 있지만 계정의 식별자가 되지는 않습니다.
 
@@ -806,6 +809,83 @@ export default function contribute(server: PluginServerContext) {
 
 전체 [작업 트렁크 예시](https://github.com/getpaseo/paseo/tree/main/plugin-examples/worktrunk)를 참조하세요.
 
+## 터널 공급자 {#tunnel-providers}
+
+**Paseo 0.18이 필요합니다.** `index.server.ts`에서 `server.registerTunnelProvider()`로 터널 공급자를 등록하면 로컬 HTTP 대상(`host:port`)을 공개 HTTPS URL로 제공할 수 있습니다. 등록 시 반환되는 정리 함수를 호출하면 공급자 등록을 해제하고 해당 공급자가 공개한 터널을 모두 닫습니다.
+
+```ts
+import {
+  execCommand,
+  spawnProcess,
+  terminateProcess,
+  type PluginServerContext,
+} from "@getpaseo/plugin/server";
+
+export default function contribute(server: PluginServerContext) {
+  return server.registerTunnelProvider({
+    id: "custom-tunnel",
+    label: "Custom Tunnel",
+    description: "Expose local HTTP targets through a custom tunnel binary.",
+    docsUrl: "https://example.com/docs/custom-tunnel",
+    async status({ signal }) {
+      try {
+        const { stdout } = await execCommand("custom-tunnel", ["--version"], {
+          signal,
+          timeout: 5_000,
+        });
+        return { status: "available", detail: stdout.trim() || undefined };
+      } catch {
+        return {
+          status: "unavailable",
+          reason: "custom-tunnel is not installed or not on PATH.",
+          installUrl: "https://example.com/install",
+          fixHint: "Install custom-tunnel and make sure that it is on PATH.",
+        };
+      }
+    },
+    async open(target, { report, signal }) {
+      report({ type: "connecting" });
+      const child = spawnProcess("custom-tunnel", ["http", `${target.host}:${target.port}`], {
+        stdio: "pipe",
+      });
+      signal.addEventListener(
+        "abort",
+        () => {
+          void terminateProcess(child, "SIGTERM").catch(() => undefined);
+        },
+        { once: true },
+      );
+      let ready = false;
+      child.stderr.on("data", (chunk) => {
+        if (ready || signal.aborted) return;
+        const match = /https:\/\/[a-z0-9.-]+/i.exec(String(chunk));
+        if (!match) return;
+        ready = true;
+        report({ type: "ready", url: match[0], stability: "ephemeral" });
+      });
+      await new Promise<void>((resolve, reject) => {
+        child.once("error", reject);
+        child.once("close", () => resolve());
+      });
+      report({ type: "closed", reason: signal.aborted ? "aborted" : undefined });
+    },
+  });
+}
+```
+
+- `id`는 `/^[a-z][a-z0-9._-]*$/`와 일치해야 하며, 설치된 플러그인과 내장 플러그인을 통틀어 고유해야 합니다.
+- `status({ paseo, signal })`은 공급자가 이 호스트에서 터널을 열 수 있는지 확인합니다. `{ status: "available", detail? }` 또는 `{ status: "unavailable", reason, installUrl?, fixHint? }`를 반환하세요.
+- `open(target, { paseo, signal, report })`는 `signal`로 중단을 요청하거나 터널이 닫힐 때까지 대상 하나를 공개하는 작업을 관리합니다. `target`에는 `{ id, host, port, label?, slug? }`가 들어 있습니다.
+- 상태가 바뀔 때마다 `report(event)`를 호출하세요.
+  - `{ type: "connecting", detail? }`
+  - `{ type: "ready", url, stability?: "ephemeral" | "stable", detail? }`
+  - `{ type: "reconnecting", reason? }`
+  - `{ type: "error", message, recoverable?: boolean }`
+  - `{ type: "closed", reason? }`
+- 터널이 열려 있는 동안에는 `open()`을 대기 상태로 유지하세요. `signal`로 중단을 요청하면 하위 프로세스를 중지하거나 원격 규칙을 해제하고 `{ type: "closed" }`를 보고한 뒤 프라미스를 이행하세요. `ready`를 보고하기 전에 `open()`이 예외를 던지거나 종료되면 Paseo는 해당 공개 요청을 실패로 처리하고 관련 리소스를 정리합니다.
+
+전체 코드는 [터널 공급자 예제](https://github.com/getpaseo/paseo/tree/main/plugin-examples/tunnel-provider)를 참고하세요.
+
 ## 진입점과 정리
 
 각 진입점은 기여 함수 하나를 기본으로 내보내고 정리 함수를 반환합니다. 클라이언트 진입점은 `PluginClientContext`를, 서버 진입점은 `PluginServerContext`를 전달받습니다. 클라이언트 등록 메서드는 멱등성을 갖는 제거 함수를 반환하지만, 헤더 버튼과 작성기 필은 `{ update, remove }` 핸들을 반환합니다. 진입점의 정리 함수는 Paseo가 남아 있는 등록을 제거하기 전에 실행됩니다.
@@ -821,6 +901,78 @@ export default function contribute(client: PluginClientContext) {
 ```
 
 정리 함수는 비동기일 수 있습니다. 플러그인이 생성한 타이머, 감시자, 소켓 및 기타 리소스를 해제하세요. 다시 로드, 비활성화 및 제거는 영향을 받는 설치본을 폐기합니다. 서버 플러그인을 중지하면 데몬 세션도 닫고 하위 프로세스도 중지합니다. 일시적 연결 해제 중 유지되는 동작을 비롯한 클라이언트 설치본의 규칙은 [호스트와 수명 주기](#hosts-and-lifecycle)를 따릅니다.
+
+## 알림 {#notifications}
+
+**Paseo 0.18이 필요합니다.** 서버 훅, RPC 핸들러 또는 백그라운드 감시자에서 `server.notifications.send()`를 호출해 사용자에게 알림을 보내세요. 사용자가 데스크톱이나 웹 클라이언트를 사용 중이면 해당 클라이언트에 알림을 표시하고, 자리를 비운 경우에는 모바일 푸시 알림을 보냅니다.
+
+```ts
+// index.server.ts
+import type { PluginServerContext } from "@getpaseo/plugin/server";
+
+export default function contribute(server: PluginServerContext) {
+  const unhook = server.addHook("agent.turn.after", async ({ agent, outcome }) => {
+    if (outcome.kind !== "failed" || agent.background) return;
+    await server.notifications.send({
+      title: agent.title ?? "Agent failed",
+      body: outcome.error.message,
+      key: `agent-failed:${agent.id}`,
+      open: { type: "agent", agentId: agent.id },
+      data: { agentId: agent.id },
+    });
+  });
+  return () => unhook();
+}
+```
+
+### 알림 전송 필드와 제한
+
+| 필드 | 필수 | 제한 및 동작 |
+| ------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `title` | 예 | 앞뒤 공백을 제거한 뒤에도 비어 있지 않은 문자열이어야 합니다. 160자를 초과하면 160자로 자릅니다. |
+| `body` | 예 | 문자열의 앞뒤 공백을 제거합니다. 500자를 초과하면 500자로 자릅니다. |
+| `key` | 아니요 | 앞뒤 공백을 제거한 문자열로, 길이는 1~128자입니다. 60초 안에 같은 플러그인이 같은 키를 보내면 `deduplicated`를 반환합니다. |
+| `open` | 아니요 | 핸들러가 알림 탭을 처리하지 않을 때 열 대상을 지정합니다. ID는 최대 256자, 직렬화한 대상은 UTF-8 기준 최대 1,024바이트입니다. |
+| `data` | 아니요 | `client.onNotificationOpen`에 전달할 일반 JSON 객체입니다. 직렬화한 크기는 UTF-8 기준 최대 1,024바이트입니다. |
+
+`open`에 다음과 같이 대상을 지정하면 클라이언트 진입점 없이도 알림을 탭했을 때 해당 대상을 열 수 있습니다.
+
+- `{ type: "agent", agentId: string }`은 에이전트를 열고 포커스를 옮깁니다. 화면에 표시된 활성 클라이언트에서 이미 해당 에이전트에 포커스가 있으면 Paseo는 알림을 표시하지 않습니다.
+- `{ type: "workspace", workspaceId: string }`은 작업공간을 엽니다.
+- `{ type: "screen", screenId: string, params?: Record<string, string> }`은 URL 매개변수를 전달해 플러그인 화면을 엽니다.
+
+`server.notifications.send()`가 반환하는 프라미스의 결과는 다음 중 하나입니다.
+
+- `{ status: "sent", notificationId: string }`은 데몬이 전송 요청을 수락했음을 나타냅니다. 사용자의 기기에서 알림을 꺼 둔 경우에도 이 결과가 나올 수 있습니다.
+- `{ status: "deduplicated" }`는 지난 60초 동안 같은 플러그인이 보낸 알림의 `key`와 일치할 때 반환됩니다.
+- `{ status: "rate_limited" }`는 플러그인이 토큰 버킷의 전송 한도를 초과하면 반환됩니다. 각 플러그인은 최대 10건을 연속 전송할 수 있으며, 토큰은 6초마다 1개씩 보충됩니다.
+
+잘못된 필드가 있거나 `title`이 비어 있거나 `open` 또는 `data`가 UTF-8 기준 1,024바이트를 초과하면 반환된 프라미스가 거부됩니다. 사용자는 **설정 → 알림**에서 모든 플러그인의 알림을 끄거나 개별 플러그인의 알림을 끌 수 있습니다.
+
+### 클라이언트에서 알림 탭 처리하기
+
+`data`에 따라 알림을 탭했을 때 열 대상을 직접 정하려면 `index.client.tsx`에서 `client.onNotificationOpen(handler)`를 등록하세요.
+
+```tsx
+// index.client.tsx
+import type { PluginClientContext } from "@getpaseo/plugin/client";
+
+export default function contribute(client: PluginClientContext) {
+  const unsub = client.onNotificationOpen(({ event, openScreen, navigation }) => {
+    if (typeof event.data?.agentId === "string") {
+      navigation.openAgent({ agentId: event.data.agentId, focusHost: true });
+    } else {
+      openScreen({
+        screenId: "alert",
+        params: { notificationId: event.notificationId },
+      });
+    }
+  });
+  return () => unsub();
+}
+```
+
+핸들러는 `PluginCommandCapabilities`(`paseo`, `rpc`, `openScreen`, `composers`, `openSettings`), `navigation.openAgent`, `navigation.openWorkspace`, `event: { type: "opened", notificationId, data }`를 전달받습니다. `onNotificationOpen`을 등록하면 해당 플러그인의 모든 알림 탭을 직접 처리합니다. 앱이 종료된 상태에서 사용자가 알림을 탭해 앱을 실행하면 Paseo는 대상 호스트의 플러그인 카탈로그를 모두 불러온 뒤 핸들러를 호출합니다. 등록된 핸들러가 없거나, 등록된 핸들러가 모두 예외를 던지거나, 제한 시간 내에 카탈로그를 불러오지 못하면 Paseo는 알림의 `open`에 지정한 대상을 엽니다. 예제는 `plugin-examples/notifications`를 참고하세요.
 
 ## 수명 주기 훅
 
@@ -1365,6 +1517,10 @@ export default function contribute(client: PluginClientContext) {
 
 `query.itemType`은 안정적인 대분류 선택자입니다. 제공자나 도구에 따른 세부 판별은 `transform` 안에서 선택한 항목을 살펴보며 수행하세요. `undefined`를 반환하면 원래 항목을 유지합니다. `items`를 반환하면 해당 항목을 대체하고, 빈 배열을 반환하면 제거합니다. 항목의 `data`는 JSON과 호환되어야 합니다. `phase` 입력은 실시간 어시스턴트 메시지, 실행 중인 도구 호출, 로드 중인 추론에 대해 `"streaming"`이며, 커밋되었거나 가져온 메시지와 완료된 도구 또는 추론에 대해서는 `"complete"`입니다. 어시스턴트 및 추론 콜백은 문단 구분자를 포함해 갱신할 때마다 지금까지 누적된 전체 텍스트를 전달받습니다. Paseo는 네이티브 Markdown을 분할하거나 Overview에서 도구를 그룹화하기 전에 변환기를 호출합니다. 변환기가 맡은 어시스턴트 메시지는 스트리밍 내내 하나의 원본 항목으로 유지됩니다. 첫 텍스트만으로 판별하기 어렵다면 알아볼 수 있을 때까지 `undefined`를 반환하세요. 각 대체 항목에 선택적으로 플러그인 로컬 `id`를 설정할 수 있습니다. 설정하지 않으면 Paseo는 원본 항목의 출력 내 인덱스를 사용합니다.
 
+도구 호출 항목은 `item.metadata`에 공급자별 값을 담을 수 있습니다. 타입은 `Record<string, unknown>`입니다. 값을 사용하기 전에 키가 있는지, 값의 타입이 예상과 일치하는지 확인하세요.
+
+OMP는 에이전트가 해당 도구를 호출한 이유를 `item.metadata.intent`에 짧은 문자열로 기록합니다. OMP가 호출 의도를 기록하지 않으면 이 필드도 없습니다. OMP 19 이상에서 Paseo 에이전트의 호출 의도를 기록하려면 OMP의 `tools.intentTracing` 설정을 켜거나 `PI_INTENT_TRACING`을 설정하세요. Paseo의 내장 타임라인에는 호출 의도가 표시되지 않습니다.
+
 렌더러는 `agentId`, `item`, `timestamp`, `theme`, `host`, `layout`을 전달받습니다. Paseo는 렌더링 전에 등록된 스키마로 `item.data`를 검증합니다. 변환기는 동기적이고 결정적으로 동작하도록 작성하세요. Paseo는 원본 항목의 참조를 기준으로 결과를 메모이제이션하고 원본 행에서 대체 항목의 식별자를 도출하므로, 스트리밍 항목 하나가 갱신되어도 해당 렌더러를 다시 마운트하지 않습니다. Paseo 어시스턴트 행처럼 일반 텍스트의 표시 속도를 조절하려면 `@getpaseo/plugin/client/ui`의 `<StreamedText text={item.data.text} phase={item.data.phase} />`를 렌더링하세요. 이 구성 요소는 React Native `Text` props(`style` 포함)를 받고 기본적으로 어시스턴트 타이포그래피와 전경색을 제공합니다. 완료 시에는 전체 텍스트를 즉시 표시하고 스트리밍 중 표시 속도는 호스트가 관리합니다. Paseo 0.13 이상이 필요합니다.
 
 채팅 찾기(Ctrl 또는 Cmd+F)는 검색어가 원본 메시지와도 일치할 때 대체 행의 텍스트를 찾아 강조합니다.
@@ -1717,6 +1873,7 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 | `archivingAt` | ISO 타임스탬프 또는 `null` |
 | `diffStat` | `{ additions: number; deletions: number } \| null` |
 | `parentWorkspace` | `WorkspaceRef \| null` |
+| `metadata` | `Readonly<Record<string, JsonValue>>` |
 
 에이전트 스냅샷 필드:
 
@@ -1740,6 +1897,7 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 | `attentionReason` | `"finished" \| "error" \| "permission" \| null` |
 | `parentAgentId` | `string \| null` |
 | `labels` | `Record<string, string>` |
+| `metadata` | `Readonly<Record<string, JsonValue>>` |
 
 `backgroundWork.count`는 에이전트의 턴이 끝난 후에도 실행 중으로 남겨 둔 셸과 모니터의 수이며, 활성 항목이 없으면 `0`입니다. 해당 작업이 계속 실행되는 동안에도 에이전트는 `attentionReason: "finished"`인 `idle` 상태일 수 있으므로 플러그인에 필요한 방식으로 필드를 조합하세요.
 
@@ -1784,7 +1942,7 @@ export default function contribute(client: PluginClientContext) {
 | 필드 | 필수 | 의미 |
 | ----------- | -------- | -------------------------------------------------------------------------- |
 | `id` | 예 | `^[a-z][a-z0-9-]*$`와 일치하는 플러그인 로컬 ID. |
-| `title` | 예 | 선택기, 다음으로 열기 메뉴 및 설정 > 파일에 표시되는 비어 있지 않은 레이블. |
+| `title` | 예 | 선택기, 다음으로 열기 메뉴 및 설정 → 채팅 및 패널 → 파일에 표시되는 비어 있지 않은 레이블. |
 | `icon` | 예 | Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요. |
 | `files` | 예 | `{ extensions: readonly string[]; filenames?: readonly string[] }`. |
 | `Component` | 예 | `PluginFilePanelProps`를 전달받는 구성 요소. |
@@ -1903,8 +2061,8 @@ Paseo의 편집기인 **소스**는 다른 기본 제공 패널이 처리하지 
 해당 기본 이름에 선택을 적용합니다. 사용할 수 없는 연결은 이 호스트에서 무시되지만 해당 패널이 설치된
 호스트를 위해 유지됩니다.
 
-사용자는 처음 열 때 표시되는 선택기, 탭 메뉴의 **다음으로 열기…**, **설정 > 파일**의 세 가지 방법으로
-패널을 선택합니다. 다음으로 열기는 현재 탭의 패널을 전환하며 탭의 대상이 다시 지정될 때까지 기억된 연결보다
+사용자는 처음 열 때 표시되는 선택기, 탭 메뉴의 **다음으로 열기…**, **설정 → 채팅 및 패널 → 파일**에서
+패널을 선택할 수 있습니다. 이 설정은 플러그인이 파일 패널을 등록하면 표시됩니다. 다음으로 열기는 현재 탭의 패널을 전환하며 탭의 대상이 다시 지정될 때까지 기억된 연결보다
 우선합니다. 여기에 있는 **항상 사용**은 표시 중인 패널을 기억합니다. 링크나 검색 결과에서 줄을 지정해 파일을
 열면 탭이 기본 제공 패널로 전환되고 해당 패널의 소스 보기에 그 줄이 표시됩니다. 후보가 없는 파일에는
 **바이너리 미리보기를 사용할 수 없음**이 표시되며 바이너리 파일에는 소스 패널이 없습니다.

@@ -152,6 +152,42 @@ if (input.type === "catalog") {
 
 카탈로그는 세션이 생기기 전에 사용할 수 있는 선택 항목을 설명합니다. 세션별 제어 항목은 나중에 `session.config`를 통해 제공됩니다.
 
+### Paseo가 취소한 요청 중지하기
+
+Paseo는 카탈로그를 새로 고칠 때마다 제한 시간을 둡니다. 요청을 더 이상 기다리지 않으면 해당 요청의 `requestId`와 함께 `request.cancel`을 보냅니다. 작업을 중지하고, 카탈로그를 읽기 위해 실행한 프로세스 등 관련 리소스를 정리하세요. 이후 그 요청에 대해 보낸 이벤트는 Paseo가 무시합니다. 같은 연결의 세션은 계속 실행됩니다.
+
+지원 기능 목록에 `request.cancel`을 추가하세요. Paseo는 이 기능을 제공하는 연결에만 취소 입력을 보냅니다.
+
+```ts
+const pending = new Map<string, AbortController>();
+
+if (input.type === "catalog") {
+  const controller = new AbortController();
+  pending.set(input.requestId, controller);
+  void readCatalog({ signal: controller.signal })
+    .then(
+      (catalog) => {
+        if (!controller.signal.aborted)
+          emit({ type: "catalog", requestId: input.requestId, catalog });
+      },
+      (error) => {
+        if (!controller.signal.aborted)
+          emit({
+            type: "request.failed",
+            requestId: input.requestId,
+            error: { message: String(error) },
+          });
+      },
+    )
+    .finally(() => pending.delete(input.requestId));
+}
+if (input.type === "request.cancel") {
+  pending.get(input.requestId)?.abort();
+}
+```
+
+요청이 끝난 뒤에도 취소 입력이 도착할 수 있습니다. 더 이상 추적하지 않는 `requestId`는 무시하세요. `runAcpProvider`는 이 기능을 제공하며 카탈로그를 조회하던 프로세스를 중지합니다.
+
 ## 세션 열기
 
 `session.open`에는 전체 시작 구성인 작업 디렉터리, 환경, 시스템 프롬프트, MCP 서버, 도구 정책, 모델, 모드, `providerOptions`, 지속성 기본 설정이 포함됩니다.

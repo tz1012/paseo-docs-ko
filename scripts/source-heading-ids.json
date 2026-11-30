@@ -338,6 +338,7 @@
     "how-a-model-is-chosen",
     "choose-a-model",
     "configure-a-custom-fallback-order",
+    "host-wide-instructions",
     "per-project-instructions"
   ],
   "orchestration-workflows": [
@@ -440,6 +441,7 @@
     "launch-the-provider-cli",
     "run-sessions-behind-a-launch-wrap",
     "return-models-modes-and-thinking-options",
+    "stop-a-request-paseo-cancels",
     "open-a-session",
     "complete-the-first-prompt",
     "add-composer-controls-for-provider-options",
@@ -488,7 +490,11 @@
     "provider-troubleshooting",
     "usage-sources",
     "worktree-managers",
+    "tunnel-providers",
     "entry-point-and-cleanup",
+    "notifications",
+    "send-input-and-limits",
+    "handle-notification-taps-on-the-client",
     "lifecycle-hooks",
     "sidebar-views",
     "screens-and-sidebar-items",

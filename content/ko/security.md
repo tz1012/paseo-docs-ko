@@ -134,7 +134,7 @@ Paseo는 Linux에서 데스크톱 앱이 시작될 때마다 Chromium 샌드박�
 
 AppImage와 압축을 푼 tar 아카이브는 둘 다 사용할 수 없을 때 Chromium 샌드박스를 비활성화한 상태로 시작합니다. Chromium 프로세스 격리가 필요하면 `.deb` 또는 `.rpm` 패키지를 사용하세요. `--no-sandbox`를 명시적으로 전달하면 샌드박스가 비활성화됩니다.
 
-샌드박스 상태와 이유를 확인하려면 **설정 → 진단 → 앱 진단**을 여세요. [데스크톱 로그](/docs/troubleshooting#reading-the-logs)에도 같은 결정이 기록됩니다.
+샌드박스 상태와 이유를 확인하려면 **설정 → 정보 → 앱 진단**을 여세요. [데스크톱 로그](/docs/troubleshooting#reading-the-logs)에도 같은 결정이 기록됩니다.
 
 ## 에이전트 인증
 

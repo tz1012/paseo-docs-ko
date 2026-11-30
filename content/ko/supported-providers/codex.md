@@ -57,7 +57,7 @@ where.exe codex
 1. [Codex CLI](https://developers.openai.com/codex/cli)를 설치합니다.
 2. `codex login` 또는 API 키로 로그인하세요.
 3. CLI를 설치할 때 Paseo 데몬이 이미 실행 중이면 Paseo를 다시 시작합니다.
-4. Paseo에서 **설정 → 호스트 → 호스트 → 공급자 → Codex**를 열고 **새로 고침**을 선택합니다.
+4. Paseo에서 **설정 → 호스트 → 프로바이더 → Codex**를 열고 **새로 고침**을 선택합니다.
 
 Paseo가 `codex` 명령을 찾아 시작할 수 있으면 Codex를 사용할 수 있게 됩니다.
 

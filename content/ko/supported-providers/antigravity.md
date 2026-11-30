@@ -14,11 +14,11 @@ Paseo는 설치된 `agy` CLI에서 공식 에이전트 클라이언트 프로토
 
 Antigravity는 Paseo에 내장되어 있으며 기본적으로 활성화되어 있습니다. 플러그인이나 추가 구성이 필요하지 않습니다.
 
-1. 데몬 호스트에 [Antgravity CLI](https://antigravity.google/docs/getting-started?tab=cli)(`agy`) 버전 1.5.0 이상을 설치합니다.
+1. 데몬 호스트에 [Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli)(`agy`) 버전 1.5.1 이상을 설치합니다.
 2. 터미널에서 `agy`를 실행하고 로그인합니다.
 3. Paseo에서 에이전트를 시작할 때 **Antigravity**을 선택합니다.
 
-`agy`가 데몬 PATH 외부에 있는 경우 [명령 재정의](/docs/custom-providers#custom-binary)를 사용하고 인수에 `acp` 및 `--disable-telemetry`을 유지하세요.
+`agy`가 데몬의 PATH에 없으면 [명령 재정의](/docs/custom-providers#custom-binary)를 사용하고 인수에 `acp`를 유지하세요.
 
 ## 권한
 
@@ -31,7 +31,9 @@ Paseo는 `agy acp`에 연결하고 CLI가 제공하는 권한 모드를 보여�
 | 수정사항 수락 | Antigravity는 작업 영역 편집을 자동으로 승인하고 승인이 필요한 명령에 대해 계속 묻습니다.                 |
 | 계획 | Antigravity는 행동하기 전에 계획을 세웁니다.                                                                                       |
 
-예약된 실행은 각 도구 호출을 승인하는 사람 없이 **전체 액세스**를 사용할 수 있습니다. **전체 액세스**로 전환하거나 전환하기 전에 현재 턴을 완료하거나 중지하세요.
+**전체 액세스**로 전환하거나 이 모드에서 나가기 전에 현재 턴을 완료하거나 중지하세요.
+
+대화형 세션에서는 개인 Google 계정으로 로그인하세요(`oauth-personal`). 무인 실행이나 예약 실행에는 개인 계정 OAuth 대신 API 키 인증(`GEMINI_API_KEY` 또는 `agent-platform`)을 구성하세요.
 
 ## 세션과 도구
 
@@ -47,7 +49,7 @@ Paseo에서 **설정 → 공급자 → Antigravity**을 열고 **진단 보고�
 
 ### 새 모델이 누락되었습니다
 
-Paseo는 데몬이 시작되고 **새로 고침**을 선택할 때 `agy`에서 모델 목록을 읽습니다. 그 후 계정에 새 모델이 추가되면 **설정 → 공급자 → Antigravity**을 열고 **새로 고침**을 선택하세요.
+Paseo는 처음 시작할 때 또는 `agy` CLI를 업데이트한 뒤 Antigravity 모델과 사고 수준을 한 번 조회합니다. 카탈로그를 디스크에 캐시해 데몬을 다시 시작해도 재사용하며, 백그라운드에서 주기적으로 조회하지 않습니다. 계정에 새 모델이 추가되면 **설정 → 공급자 → Antigravity**를 열고 **새로 고침**을 선택하세요.
 
 ### Paseo는 `agy models`과 다른 모델을 보여줍니다.
 

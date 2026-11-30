@@ -16,7 +16,7 @@ Paseo는 설치된 `fx` CLI에서 에이전트 클라이언트 프로토콜(`fx 
 
 1. 데몬 호스트에 [fx를 설치](https://fx.sh/docs/getting-started/installation)합니다.
 2. `fx login`과 같은 [fx를 모델 제공자에 연결](https://fx.sh/docs/getting-started/authentication).
-3. Paseo에서 **설정 → 호스트 → 호스트 → 공급자**를 열고 **+ 공급자**를 선택한 다음 **fx**를 찾아 **추가**를 선택합니다.
+3. Paseo에서 **설정 → 호스트 → 프로바이더**를 열고 **+ 프로바이더**를 선택한 다음 **fx**를 찾아 **추가**를 선택합니다.
 
 fx에 자격 증명이 있을 때까지 Paseo는 fx의 로그인 메시지를 표시합니다. `fx`이 데몬 PATH 외부에 있는 경우 [명령 재정의](/docs/custom-providers#custom-binary)를 사용하고 인수에 `acp`을 유지하세요.
 
