@@ -64,6 +64,8 @@ unsubscribe();
 ## 타임라인 이벤트 팔로우
 
 ```ts
+let entries = (await agent.timeline.refetch()).entries;
+
 const unsubscribe = agent.timeline.subscribe((update) => {
   const { event } = update;
   if (event.type === "subscription_restored") {
@@ -80,6 +82,13 @@ const unsubscribe = agent.timeline.subscribe((update) => {
     void agent.timeline.refetch().then((page) => console.log(page.entries));
     return;
   }
+  if (event.type === "rewind") {
+    // Entries that started in [retireFromSeq, seq) left the conversation. Later ones stay.
+    entries = entries.filter(
+      (entry) => entry.seqStart < event.retireFromSeq || entry.seqStart >= event.seq,
+    );
+    return;
+  }
   if (event.type === "timeline" && event.item.type === "assistant_message") {
     process.stdout.write(event.item.text);
   }
@@ -94,7 +103,7 @@ const unsubscribe = agent.timeline.subscribe((update) => {
 
 재연결 후에는 같은 핸들이 이후 라이브 업데이트 전에 `{ agentId, subscriptionId, event: { type: "subscription_restored" } }`를 받습니다. 이는 멤버십 확인(브로드캐스트 전용 호스트에서는 로컬 연결) 뒤의 로컬 SDK 알림입니다. 구독에는 새 ID가 부여됩니다. 기록을 자동으로 가져오지 않으며 놓친 이벤트도 재생하지 않습니다.
 
-소비자에 맞는 복구 방법을 선택하세요. 라이브 상태를 계속 사용하거나 최근 페이지를 요청하거나 저장된 위치로 `timeline.refetch({ direction: "after", cursor: { epoch, seq } })`를 호출할 수 있습니다. 읽기가 진행 중이어도 라이브 전달은 계속됩니다. 해당 이벤트를 버퍼링하거나 반환된 페이지와 epoch 및 sequence 기준으로 조정하세요. 더 많은 페이지가 필요하면 `hasNewer`와 `endCursor`를 따르세요. 라이브 `replacement`는 이전 epoch를 무효화합니다. 명시적인 기록 읽기가 실패하면 해당 읽기만 거부되고 라이브 구독은 활성 상태로 유지됩니다.
+소비자에 맞는 복구 방법을 선택하세요. 라이브 상태를 계속 사용하거나 최근 페이지를 요청하거나 저장된 위치로 `timeline.refetch({ direction: "after", cursor: { epoch, seq } })`를 호출할 수 있습니다. 읽기가 진행 중이어도 라이브 전달은 계속됩니다. 해당 이벤트를 버퍼링하거나 반환된 페이지와 epoch 및 sequence 기준으로 조정하세요. 더 많은 페이지가 필요하면 `hasNewer`와 `endCursor`를 따르세요. 라이브 `replacement`는 이전 epoch를 무효화합니다. 라이브 `rewind`는 epoch를 유지하고 `seqStart`가 `retireFromSeq` 이상이고 `seq` 미만인 항목을 제거합니다. `seq` 이후의 항목은 되감은 대화에 속합니다. 명시적인 기록 읽기가 실패하면 해당 읽기만 거부되고 라이브 구독은 활성 상태로 유지됩니다.
 
 구독 설정 실패는 `{ agentId, event: { type: "error", error } }`를 전달하고 관찰을 해제합니다. 다시 시도할 준비가 되면 새 구독을 설정하세요. 구독을 해제하면 콜백이 중지되고 재연결 후 복원되지 않습니다.
 
@@ -116,7 +125,7 @@ for (const entry of page.entries) {
 }
 ```
 
-오프셋을 생성하지 않고 결과에서 `startCursor`, `endCursor`, `hasOlder` 및 `hasNewer`을 사용하여 페이지로 이동합니다.
+오프셋을 생성하지 않고 결과에서 `startCursor`, `endCursor`, `hasOlder` 및 `hasNewer`을 사용하여 페이지로 이동합니다. 페이지에는 `seq`가 페이지 안에 속하는 되감기인 `retirements`가 포함될 수 있습니다. 이미 보유한 항목에 페이지를 추가할 때는 먼저 `seqStart`가 해당 retirement의 `retireFromSeq` 이상이고 `seq` 미만인 보유 항목을 삭제하세요. `seq` 이후의 보유 항목은 유지합니다.
 
 ## 작업공간 업데이트 따르기
 

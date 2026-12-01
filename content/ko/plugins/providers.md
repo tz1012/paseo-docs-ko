@@ -684,6 +684,22 @@ ACP 편집으로 보고하더라도 플러그인은 파일 경로와 내용이 �
 
 ACP 에이전트가 `session/new` 또는 `session/load`에 확장 메타데이터를 필요로 하면 `sessionOpen`을 사용하세요. 훅은 시스템 프롬프트와 `initialize`에서 받은 에이전트 기능의 `_meta`를 받습니다. 세션 요청의 `_meta`에 필드를 추가하려면 `metadata`를 반환하세요. 플러그인이 이전에 다른 지속성 형식을 저장했다면 해당 형식의 기본 `sessionId`를 반환하세요. Paseo 자체에 저장된 세션 ID가 우선하며, 세션을 연 뒤 ACP 지속성 형식을 기록합니다.
 
+에이전트가 실패를 일반 응답 텍스트로 보고하면서 성공적인 중지 이유를 반환할 때는 `turnEnd`를 사용하세요. 이 훅은 ACP `stopReason`과 응답을 끝낸 어시스턴트 메시지의 텍스트인 `lastAssistantMessage`를 받습니다. 마지막 메시지 뒤에 도구 호출, 도구 호출 업데이트, 생각 또는 계획이 있었다면 `lastAssistantMessage`가 없습니다.
+
+```ts
+import type { AcpTransformer } from "@getpaseo/plugin/server/acp";
+
+export const vendorFailures: AcpTransformer = {
+  turnEnd({ stopReason, lastAssistantMessage }) {
+    if (stopReason !== "end_turn") return null;
+    const match = /^vendor fatal: (.+)$/.exec(lastAssistantMessage ?? "");
+    return match ? { state: "failed", error: { message: match[1] } } : null;
+  },
+};
+```
+
+턴을 완료하는 대신 실패시키려면 `{ state: "failed", error }`를 반환하세요. `error`는 `message`와 선택적 `code`, `diagnostic`을 받습니다. Paseo는 취소되지 않은 모든 응답에서 `turnEnd`를 호출합니다. 후속 프롬프트에 대한 응답도 포함하므로 한 턴에서 두 번 이상 실행될 수 있습니다. 이후 프롬프트가 아직 대기 중일 때 후속 응답이 실패하면 Paseo는 실패를 알림으로 표시하고 대기 중인 프롬프트를 보낸 뒤 마지막 응답이 턴 결과를 결정하게 합니다. [Antigravity 변환기](https://github.com/getpaseo/paseo/blob/main/plugins/antigravity-provider/server/provider.ts)는 실행기 오류에 이 기능을 사용합니다.
+
 `configure` 변환기는 `catalog()`으로 에이전트의 현재 선택을 확인하고 변환된 변경 사항을 `apply(change)`에 전달할 수 있습니다. 이 방식으로 변경을 적용하면 공유 ACP 구성 매핑을 사용하며 해당 변경에 대한 변환기를 건너뜁니다.
 
 `session/load` 이후 기록을 스트리밍하는 에이전트에 대해 `acpOptions.loadReplayQuietPeriodMs`을 설정합니다.

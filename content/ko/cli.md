@@ -441,6 +441,7 @@ paseo hub disconnect           # End it
 paseo hub deploy               # Validate and install .paseo/triggers/*.yml
 paseo hub deploy --dry-run     # Validate without installing
 paseo hub deploy -p <project>   # Deploy an existing legacy project bundle
+paseo hub run <trigger> [prompt]  # Start a manual.run trigger
 paseo hub logout               # Remove the active stored CLI login
 ```
 
@@ -457,6 +458,18 @@ paseo hub logout               # Remove the active stored CLI login
 제로 실행 모드(예: Pi)를 보고하는 공급자는 `paseo hub init`으로 필터링되지만 여전히 Hub 대시보드나 `.paseo/triggers/*.yml`에서 구성하고 `paseo hub deploy`을 사용하여 배포할 수 있습니다.
 
 다음으로 설정은 허용된 발신자 ID(GitHub 사용자 이름, Slack 회원 ID 또는 Discord 사용자 ID)를 요청하고, 연결된 데몬에 대해 트리거를 검증하고, `.paseo/triggers/<provider>-help.yml`을 쓰고 배포 여부를 묻습니다. 기존 시작 파일을 바꾸려면 다른 트리거 파일을 유지하면서 확인이 필요합니다. [생성된 스타터 트리거](/docs/hub/configuration#generated-starter-trigger)를 참조하세요.
+
+`paseo hub run`은 `manual.run` 이벤트가 있는 트리거를 시작합니다.
+
+```bash
+paseo hub run triage
+paseo hub run deploy -i environment=staging "ship the hotfix"
+RUN_ID=$(paseo hub run triage --prompt-file report.md --quiet)
+```
+
+선언된 입력은 입력마다 한 번씩 `-i name=value`로 설정하세요. 값에는 공백을 넣을 수 없습니다. 자유 형식 텍스트는 프롬프트나 `--prompt-file`에 넣으세요. Hub는 입력과 프롬프트를 하나의 문자열로 받으므로 `${{ paseo.prompt }}`는 `name=value` 쌍으로 시작하며, 프롬프트나 프롬프트 파일 시작 부분의 쌍도 입력을 설정합니다. 이 텍스트를 신뢰할 수 없다면 선언된 모든 입력을 `-i`로 설정하세요. Hub는 두 번째 값을 거부합니다. 터미널에서는 트리거를 생략해 하나를 선택하고, 입력하지 않은 필수 값에 답할 수 있습니다. TTY가 아닌 실행과 `--json`, `--quiet` 실행에서는 메시지를 표시하지 않습니다.
+
+Hub가 실행을 수락하면 명령은 `0`으로 종료됩니다. 실행이 끝날 때까지 기다리지는 않습니다. Hub의 **활동**에서 진행 상황을 확인하세요. CI에서는 `PASEO_HUB_URL`과 `PASEO_HUB_API_KEY`를 설정하세요. 키에는 `runs:dispatch`가 필요합니다. 실행 시작 전에 `-i` 이름을 확인하려면 `configuration:validate`도 추가하세요. 발신자 이름은 `paseo-cli`입니다. 트리거의 `filters.from_users`가 발신자를 제한한다면 `--actor <name>`을 전달하세요. Hub가 요청을 받았는지 확실하지 않으면 오류에 나온 `--delivery-key`로 다시 시도해 실행이 한 번만 시작되게 하세요. Hub는 같은 키로 보낸 첫 요청을 유지하므로 내용을 변경했다면 새 키를 사용하세요.
 
 대화형 `paseo hub logout`은 동일한 Hub에 연결된 데몬을 확인하고 로그인을 삭제하기 전에 연결을 끊을지 여부를 묻습니다. JSON 및 비대화형 로그아웃은 `--disconnect-daemon`(선택 사항 `--force` 포함)을 전달하지 않는 한 메시지를 표시하거나 연결을 끊지 않습니다. 연결 해제에 실패하면 로그인이 그대로 유지됩니다.
 

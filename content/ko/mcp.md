@@ -13,24 +13,30 @@ category: Orchestration
 ## 구성
 
 | 설정 | 기본값 | 목적 |
-| ----------------------------- | ------- | -------------------------------------------------- |
-| `daemon.mcp.enabled` | `true` | MCP 서버를 실행합니다. |
-| `daemon.mcp.injectIntoAgents` | `false` | Paseo가 시작한 에이전트에 Paseo 도구 접근 권한을 제공합니다. |
+| ------------------------------------ | ------- | ------------------------------------------------------------- |
+| `daemon.tools.enabled` | `true` | Paseo가 시작한 에이전트에 Paseo 도구 접근 권한을 제공합니다. |
+| `daemon.tools.groups.orchestration` | `true` | 호스트, 작업공간, 에이전트, 공급자, 스크립트, 터미널입니다. |
+| `daemon.tools.groups.schedules` | `true` | 일정과 하트비트입니다. |
+| `daemon.tools.groups.changeRequests` | `true` | 풀 요청과 병합 요청을 감시합니다. |
+| `daemon.tools.groups.browser` | `false` | [브라우저 자동화](/docs/browser)입니다. |
 
-공급자에 따라 Paseo는 기본 도구 인터페이스 또는 MCP를 통해 도구를 제공합니다. 기능은 어느 쪽이든 동일합니다. 주입 설정을 변경한 후 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요.
+앱에서 **설정 → 호스트 → 도구 및 프롬프트**를 엽니다. **도구 활성화**를 켠 다음 펼쳐 각 그룹을 켜거나 끕니다. 플러그인이 추가한 도구도 **도구 활성화** 설정을 따릅니다.
+
+공급자에 따라 Paseo는 기본 도구 인터페이스 또는 MCP를 통해 도구를 제공합니다. 기능은 어느 쪽이든 동일합니다. 도구 설정을 변경한 후 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요.
+
+`daemon.tools`가 없으면 Paseo는 이전 `daemon.mcp.injectIntoAgents`와 `daemon.browserTools.enabled` 설정을 읽습니다.
 
 ## 공급자별 Paseo 도구 제한
 
-에이전트 프로필마다 서로 다른 Paseo 도구를 제공해야 할 때는 공급자 정책을 사용하세요. 도구 주입을 전역으로 활성화한 다음 실제로 실행하는 정확한 공급자 ID에 `paseoTools`를 추가합니다.
+에이전트 프로필마다 서로 다른 Paseo 도구를 제공해야 할 때는 공급자 정책을 사용하세요. `daemon.tools.enabled`를 켠 상태로 유지한 다음 실제로 실행하는 정확한 공급자 ID에 `paseoTools`를 추가합니다.
 
 ```json
 {
   "$schema": "https://paseo.sh/schemas/paseo.config.v1.json",
   "version": 1,
   "daemon": {
-    "mcp": {
-      "enabled": true,
-      "injectIntoAgents": true
+    "tools": {
+      "enabled": true
     }
   },
   "agents": {
@@ -62,7 +68,7 @@ category: Orchestration
 
 `paseoTools`를 생략하면 전체 카탈로그가 활성화됩니다. 카탈로그를 제거하려면 `enabled`를 `false`로 설정하고, 선택한 도구를 제거하려면 정확한 도구 ID를 `disabledTools`에 나열하세요. 사용자 지정 프로필은 이 정책을 `extends`에서 상속하지 않으므로 각 사용자 지정 공급자 ID를 별도로 구성해야 합니다.
 
-브라우저 도구를 사용하려면 여전히 브라우저 도구가 활성화되어 있고 브라우저 호스트가 연결되어 있어야 합니다. 음성 전용 `speak` 도구는 이 정책과 별개입니다.
+브라우저 도구를 사용하려면 여전히 `browser` 도구 그룹과 연결된 브라우저 호스트가 필요합니다. 음성 전용 `speak` 도구는 이 정책과 별개입니다.
 
 이 설정은 에이전트에 제공되는 카탈로그를 제한합니다. 셸을 통해 호스트에 접근할 수 있는 에이전트에 대한 보안 경계는 아닙니다.
 

@@ -28,7 +28,7 @@ category: Hub
 - 공급자 이벤트(`github.*`, `linear.*`, `slack.mention`, `discord.mention`)는 선택적인 `connection`(통합 슬러그) 및 `filters`을 허용합니다. 전체 이벤트 및 필터 표는 [트리거](/docs/hub/triggers#events)를 참조하세요.
 - `schedule.tick`은 `recurrence`(`start`, `rule`, `timezone`)을 요구하고 `connection` 및 `filters`을 거부합니다. [예약된 트리거](/docs/hub/triggers/schedules)를 참조하세요.
 - `webhook.received`은 빈 개체 `{}`을 허용하고 `connection` 및 `filters`을 거부합니다. [인바운드 웹훅](/docs/hub/triggers/webhooks)을 참조하세요.
-- `manual.run`은 API 발송을 위해 `{}` 또는 `filters.from_users`을 허용합니다. [Hub 공개 API](/docs/hub/api#manual-run-dispatch)를 참조하세요.
+- `manual.run`은 `paseo hub run` 또는 API로 시작하는 실행에 대해 `{}` 또는 `filters.from_users`을 허용합니다. [Hub 공개 API](/docs/hub/api#manual-run-dispatch)를 참조하세요.
 
 하나의 트리거 문서는 `on` 아래에 둘 이상의 이벤트를 나열할 수 있습니다. 대시보드 시각적 양식은 단일 이벤트 트리거를 편집하고 다중 이벤트 트리거는 YAML 보기에서 편집 가능한 상태로 유지됩니다.
 

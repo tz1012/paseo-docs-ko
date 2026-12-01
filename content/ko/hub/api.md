@@ -110,6 +110,15 @@ API 오류는 `X-Request-ID` 헤더와 함께 RFC 9457 `application/problem+json
 
 `POST /api/v1/manual-runs`(`runs:dispatch`)은 구성된 `manual.run` 트리거를 시작합니다. `actor`은 해당 트리거의 `filters.from_users` 허용 목록(또는 생략된 경우 `*`)과 일치해야 합니다.
 
+터미널이나 CI에서는 엔드포인트를 직접 호출하는 대신 [`paseo hub run`](/docs/cli#hub)을 사용하세요.
+
+```bash
+paseo hub run manual-task "investigate the failed sync"
+paseo hub run deploy -i environment=staging "ship the hotfix"
+```
+
+엔드포인트는 다음 본문을 받습니다.
+
 ```json
 {
   "projectSlug": "default",
@@ -137,21 +146,6 @@ API 오류는 `X-Request-ID` 헤더와 함께 RFC 9457 `application/problem+json
   "configuredTriggerName": "manual-task",
   "workflowStatus": "running"
 }
-```
-
-예:
-
-```bash
-curl --fail-with-body -sS -X POST "$PASEO_HUB_URL/api/v1/manual-runs" \
-  -H "Authorization: Bearer $PASEO_HUB_API_KEY" \
-  -H "Content-Type: application/json" \
-  --data '{
-    "projectSlug": "default",
-    "trigger": "manual-task",
-    "actor": "automation",
-    "deliveryKey": "manual-task-2026-09-09-001",
-    "input": "investigate the failed sync"
-  }'
 ```
 
 ## 데몬 등록

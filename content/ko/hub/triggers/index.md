@@ -110,7 +110,7 @@ Hub에는 각 프롬프트에 `executionId`이 포함되어 있습니다. 계속
 | `discord.mention` | 봇이 Discord 채널이나 스레드에서 언급되었습니다.                    |
 | `schedule.tick` | 반복되는 캘린더 일정은 해당 시간대에 실행됩니다.                   |
 | `webhook.received` | 인증된 HTTP `POST`이 트리거의 웹훅 엔드포인트에 도착합니다. |
-| `manual.run` | 실행은 Hub API를 통해 전달됩니다.                                |
+| `manual.run` | `paseo hub run` 또는 Hub API로 실행을 시작합니다.                |
 
 각 트리거 소스에 대한 가이드를 읽어보세요.
 

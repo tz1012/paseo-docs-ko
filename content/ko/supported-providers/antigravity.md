@@ -33,7 +33,19 @@ Paseo는 `agy acp`에 연결하고 CLI가 제공하는 권한 모드를 보여�
 
 **전체 액세스**로 전환하거나 이 모드에서 나가기 전에 현재 턴을 완료하거나 중지하세요.
 
-대화형 세션에서는 개인 Google 계정으로 로그인하세요(`oauth-personal`). 무인 실행이나 예약 실행에는 개인 계정 OAuth 대신 API 키 인증(`GEMINI_API_KEY` 또는 `agent-platform`)을 구성하세요.
+## 로그인과 약관
+
+Antigravity [약관](https://antigravity.google/terms/)과 [FAQ](https://antigravity.google/docs/faq/)는 수정하지 않은 하네스를 지원되는 인터페이스를 통해 실행하는 것을 허용합니다. 여기에는 Paseo가 사용하는 `agy acp` 연결과 다른 에이전트가 하위 에이전트로 시작한 Antigravity 에이전트가 포함됩니다.
+
+개인 Google 로그인(`oauth-personal`)은 Antigravity 요금제의 할당량을 사용합니다. 사용량 기반 요금제를 원하거나 에이전트가 요금제 한도에 도달한다면 API 키 인증(`GEMINI_API_KEY` 또는 `agent-platform`)을 구성하세요.
+
+## 사용량
+
+Paseo는 **사용량**에 Antigravity 요금제의 할당량을 표시합니다. 이를 읽기 위해 Paseo는 `agy -p "/usage" --output-format json`을 실행합니다. 이 명령은 모델 턴을 시작하지 않고 모델 할당량도 사용하지 않지만 실행할 때마다 Google 백엔드에서 할당량을 새로 고칩니다.
+
+Paseo는 Antigravity 카드에서 **새로 고침**을 선택하거나 **모두 새로 고침**을 선택할 때만 이 명령을 실행합니다. 데몬을 시작할 때, 사용량을 열 때, 일정에 따라서는 명령을 실행하지 않습니다. 데몬 시작 후 처음 새로 고칠 때까지 카드에는 사용량을 아직 확인하지 않았다고 표시됩니다. 새로 고친 뒤에는 다시 새로 고칠 때까지 결과가 유지됩니다.
+
+API 키 인증에는 구독 할당량이 없으므로 API 키를 사용하면 Antigravity 카드에 할당량 대신 안내 메시지가 표시됩니다.
 
 ## 세션과 도구
 

@@ -227,6 +227,19 @@ const items = turn.entries.filter((entry) => entry.turnId === event.turnId).map(
 
 이전 SDK를 기준으로 빌드한 플러그인은 2027-05-31 이후에 제거될 때까지 `timeline: []`을 계속 받습니다.
 
+### v0.18의 openPanel
+
+`openPanel`은 더 이상 권장되지 않으며 2027-05-01 이후 제거될 때까지 계속 작동합니다. [작업공간 레이아웃](./reference.md#workspace-layout) 핸들을 통해 패널을 열고, 이 핸들을 사용할 때는 `requirements.paseo`를 `>=0.18.3`으로 선언하세요.
+
+`openPanel`은 작업공간도 표시합니다. 핸들은 레이아웃만 배치합니다. 화면이나 작업공간 외부의 다른 위치에서는 `open`을 호출한 다음 `navigation.openWorkspace`를 호출하세요.
+
+| 이전 API | 대체 API |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `openPanel("review")`, 작업공간 패널 | `workspaceLayout.open({ panelId: "review" })` |
+| `openPanel("review")`, 에이전트 패널 | `workspaceLayout.open({ panelId: "review", params: { agentId: agent.id } })` |
+| `openPanel("review", { location: "explorer" })` | `workspaceLayout.open({ panelId: "review" }, { placement: { type: "explorer" } })` |
+| `client.openPanel("review", { workspaceId, agentId })` | `client.workspaceLayout(workspaceId).open({ panelId: "review", params: { agentId } })` |
+
 ## 5. 불완전한 마이그레이션 오류 알아보기
 
 | 컴파일 또는 로드 오류                                                                                                     | 의미와 해결 방법                                                                                                           |

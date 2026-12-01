@@ -16,7 +16,7 @@ category: Plugins
 
 - Paseo 클라이언트의 React Native 화면과 사이드바 헤더/푸터 항목
 - 사이드바 목록을 대체하는 [사이드바 보기](/docs/plugins/sidebar-views)와 작업공간 행의 [배지](#workspace-row-badge-items)
-- 작업공간 탭으로 열리는 작업공간 및 에이전트 패널
+- 작업공간 탭으로 열리는 작업공간 및 에이전트 패널과 해당 탭의 [레이아웃](#workspace-layout)
 - 일치하는 파일을 보거나 편집하는 [파일 패널](#file-panels)
 - Command Center의 전역, 작업공간 및 에이전트 작업
 - 메시지 작성기의 슬래시 명령, [제어 항목](#composer-items), 필, 검색 가능한 외부 리소스
@@ -298,6 +298,12 @@ Paseo는 클라이언트 코드에 다음 모듈을 제공합니다.
 스캐폴드의 `tsconfig.json`은 DOM 라이브러리를 제외합니다. 크로스 플랫폼 구성 요소에서 DOM 전역 객체를 사용하지 마세요. `/// <reference lib="dom" />`를 추가하거나 `lib`에 `"DOM"`을 추가하지 마세요.
 `layout.platform`은 렌더링 결정을 위해 React Native의 `Platform.OS`와 같은 값을 전달합니다.
 
+### 포착되지 않은 오류
+
+iOS와 Android에서 React Native는 누르기 핸들러, 타이머, 애니메이션 프레임 또는 마이크로태스크 밖으로 던져진 오류를 치명적으로 처리해 릴리스 앱을 종료합니다. Paseo는 스택에 플러그인 코드 프레임이 있으면 이런 오류를 포착합니다. 앱은 `[Plugins] Uncaught error in <host>/<plugin>`을 기록하고 계속 실행됩니다. 렌더링과 effect 오류는 플러그인 오류 경계 안에 머뭅니다.
+
+Paseo는 소스 URL인 `paseo-plugin://<host>/<plugin>/index.client.js`로 플러그인 코드를 찾습니다. 클라이언트 번들이 `new Function`으로 컴파일하는 코드에도 소스 URL이 생깁니다. 다른 컴파일된 코드는 Hermes에서 소스 URL이 없으므로 해당 오류는 계속 치명적입니다. 여기에는 `eval`, `globalThis.Function`, 그리고 자체적으로 컴파일된 코드 안의 `new Function` 호출에서 나온 코드가 포함됩니다. 이런 방식으로 코드를 컴파일한다면 소스 끝에 `//# sourceURL=paseo-plugin://<plugin-id>/<file>.js`를 넣으세요.
+
 ### 오디오 재생
 
 현재 클라이언트(브라우저, Electron, iOS 또는 Android)에서 오디오 파일을 재생하려면
@@ -414,7 +420,7 @@ openBrowser({ url, workspaceId: remoteWorkspaceId, serverId: remoteServerId });
 | 인앱 브라우저 작업공간 ID가 비어 있음 | 탭을 만들기 전에 `workspaceId is required.` 오류를 발생시킴 |
 | 대상 호스트/작업공간을 알 수 없거나 작업공간 목록이 아직 로드되지 않음 | 탭을 만들기 전에 `Workspace is unavailable on the requested host.` 오류를 발생시킴 |
 
-[설정 API](#settings-screens)를 사용하면 클라이언트 간에 타입이 지정된 호스트 범위 값을 유지할 수 있습니다. 직접 등록한 기여를 열 때는 `openSettings`, `openScreen`, `openPanel`을 사용하세요.
+[설정 API](#settings-screens)를 사용하면 클라이언트 간에 타입이 지정된 호스트 범위 값을 유지할 수 있습니다. 직접 등록한 기여 중 화면은 `openSettings`와 `openScreen`으로 열고, 패널은 [작업공간 레이아웃](#workspace-layout) 핸들로 여세요.
 
 ### 서버 런타임
 
@@ -588,6 +594,7 @@ interface UsageSourceRegistration {
   provider?: string;
   providers?: readonly string[];
   input: ZodType;
+  refresh?: "automatic" | "manual";
   discover(scope: UsageScope): Promise<UsageAccount[]>;
   fetch(input: unknown): Promise<UsageReport>;
 }
@@ -601,7 +608,7 @@ type UsageReport =
       details?: UsageDetail[];
     }
   | { status: "unavailable"; problem: UsageProblem }
-  | { status: "error"; error: string };
+  | { status: "error"; error: string; retryAt?: string };
 
 type UsageProblem =
   | { kind: "expired"; expiresAt: string; refreshedBy?: string }
@@ -623,6 +630,10 @@ type UsageProblem =
 `fetch()`를 호출하기 전에 각 입력값을 스키마로 검증합니다. 모든 범위에서 같은 키는 같은 보고서를
 의미하며, 순서가 지정된 로그인 입력값이 일치할 때만 가져오기가 5분 캐시를 공유합니다. 각 로그인
 가져오기의 제한 시간은 20초입니다.
+
+가져올 때마다 사용자에게 비용이 드는 경우, 예를 들어 공급업체가 요청할 때만 실행하라고 하는 할당량 확인에는 `refresh: "manual"`을 설정하세요. **Paseo 0.18.3이 필요합니다.** 이전 버전은 이 필드를 무시하고 자체 일정에 따라 가져오므로 `requirements.paseo`를 `>=0.18.3`으로 설정하세요. 그러면 Paseo는 사용자가 사용량에서 **새로 고침**을 선택하거나 `paseo usage ls --refresh`를 실행할 때만 `fetch()`를 호출합니다. 데몬 시작, 사용량 열기, 사이드바 요약, 에이전트 팝오버에서는 호출하지 않습니다. 데몬 시작 후 처음 새로 고칠 때까지 보고서는 `not_fetched` 상태이며 카드가 사용자에게 새로 고치라고 안내합니다. 이후에는 다음 새로 고침까지 마지막 결과를 표시하고 실패한 가져오기를 다시 시도하지 않습니다. 보고서에는 `refresh: "manual"`이 포함되므로 모든 클라이언트가 값이 요청할 때만 바뀐다는 점을 알 수 있습니다. 검색은 목록을 읽을 때마다 계속 실행되므로 `discover()`에는 비용이 드는 호출을 넣지 마세요.
+
+요금 제한의 `Retry-After`처럼 공급업체가 다시 요청할 시각을 알려 주면 `retryAt`을 ISO 시각으로 지정해 `{ status: "error", error, retryAt }`을 반환하세요. **Paseo 0.18.3이 필요합니다.** 이전 버전은 이 필드를 무시합니다. 그러면 사용자가 **새로 고침**을 선택한 경우를 제외하고 Paseo는 해당 계정에 대해 `retryAt` 전에 `fetch()`를 호출하지 않습니다. 새로 고침을 눌러도 공급업체를 일찍 호출하면 안 된다면 소스에서 대기를 유지하고 그 결과로 응답하세요. 이유는 `error`에 넣고 시각은 제외하세요. 사용량 카드는 `retryAt`까지 남은 시간을 표시하고 `paseo usage`는 이를 출력합니다. 0.18.3보다 이전 클라이언트에는 `error`만 표시됩니다.
 
 내장 세션 경로:
 
@@ -1828,6 +1839,7 @@ export default function contribute(client: PluginClientContext) {
 `PluginWorkspacePanelParams`를 사용하고, 에이전트 패널은 `agentId`가 포함된
 `PluginAgentPanelParams`를 사용합니다. `revision`은 동일한 요청을 포함해 같은 탭에 params가 다시
 전송될 때마다 증가합니다.
+`tab.id`는 [작업공간 레이아웃](#workspace-layout)에서 사용하는 탭 ID입니다. Paseo 0.18.3 이상이 필요합니다.
 
 `tab.setModified(boolean)`은 저장하지 않은 작업을 표시하고 닫기 전에 확인을 요청합니다. `tab.state`는
 불투명한 영구 JSON이며 초기값은 `undefined`입니다. `tab.setState(value)`는 이 값을 교체합니다. 탭마다
@@ -1914,6 +1926,157 @@ if (busy === null) return null; // The agent is unavailable.
 `background`는 탭, 목록, 주의 표시에서 숨겨지는 도우미인 [백그라운드 에이전트](/docs/sdk/agents#run-a-helper-as-a-background-agent)에 대해 `true`이며, 에이전트 생성 시 고정됩니다. 백그라운드 작업공간의 에이전트는 백그라운드 에이전트로 생성되지 않았다면 `false`이므로 작업공간 자체의 `background`를 확인하세요. `backgroundWork`와 `background`에는 Paseo 0.16.0 이상이 필요합니다.
 
 Paseo는 탭 포커스, 분할, 닫기, 유지, 쿼리 상태, API/RPC 제공자, 렌더링 오류 경계를 관리합니다. 복원된 탭의 플러그인, 패널, 컨텍스트, 작업공간 또는 에이전트를 사용할 수 없으면 작업공간이 충돌하는 대신 사용 불가 메시지와 함께 탭이 열린 상태로 유지됩니다.
+
+## 작업공간 레이아웃
+
+플러그인은 `PluginWorkspaceLayout` 핸들을 통해 이 클라이언트에서 작업공간의 창과 탭을 읽고 배치합니다. 배치는 탐색이 아닙니다. 어떤 메서드도 사용자가 보고 있는 화면을 바꾸지 않습니다. 배치한 뒤 작업공간을 표시하려면 구성 요소에서 `navigation.openWorkspace({ workspaceId })`를 호출하세요. Paseo 0.18.3 이상이 필요합니다.
+
+| 현재 위치 | 핸들을 얻는 방법 |
+| ----------------------------------------------------------- | ------------------------------------------------------ |
+| 구성 요소 | `useWorkspaceLayout(workspaceId)` |
+| 작업공간 또는 에이전트 명령(Command Center 또는 슬래시) | 컨텍스트에서 `workspace`에 바인딩된 `workspaceLayout` |
+| 헤더 버튼이나 작성기 필 같은 다른 클라이언트 코드 | `client.workspaceLayout(workspaceId)` |
+
+세 방법 모두 같은 작업공간에 대해 동일한 핸들을 반환합니다.
+
+다음 명령은 왼쪽에 에이전트 채팅을 열고 오른쪽에 검토 패널을 엽니다.
+
+```ts
+client.addCommandCenterItem({
+  id: "review-layout",
+  title: "Review layout",
+  icon: "Columns2",
+  context: "agent",
+  onSelect({ workspaceLayout, agent }) {
+    const chat = workspaceLayout.open({ panelId: "paseo/agent", params: { agentId: agent.id } });
+    workspaceLayout.open(
+      { panelId: "review", params: { agentId: agent.id } },
+      {
+        // `paneId` is null when a phone shows the chat over the workspace: nothing to split.
+        placement: chat.paneId
+          ? { type: "split", paneId: chat.paneId, side: "right", size: 0.4 }
+          : undefined,
+      },
+    );
+  },
+});
+```
+
+[작업공간 레이아웃 예제](https://github.com/getpaseo/paseo/tree/main/plugin-examples/workspace-layout)에는 이 명령, `/aside` 슬래시 명령, 포커스된 파일을 따라가는 개요 패널이 있습니다.
+
+### 탭 열기와 배치
+
+| 메서드 | 효과 |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `open(target, options?)` | 등록된 패널을 열고 `{ tabId, paneId }`를 반환합니다. |
+| `focus(tabId)` | 열린 탭을 표시하고 포커스합니다. |
+| `close(tabId)` | 탭의 닫기 버튼과 같은 작업을 합니다. |
+| `move(tabId, placement)` | 열린 탭을 옮기고 `{ tabId, paneId }`를 반환합니다. 숨겨진 Explorer로 옮기면 계속 숨겨집니다. |
+| `closePane(paneId)` | 기본 창과 해당 탭을 닫거나 Explorer를 숨깁니다. 기본 창이 하나뿐이면 아무 작업도 하지 않습니다. |
+| `explorer.show()`, `.hide()`, `.toggle()` | Explorer를 표시하거나 숨깁니다. |
+
+`close`와 `closePane`은 닫기 버튼과 같은 질문을 하고 같은 효과를 냅니다. 예를 들어 터미널 탭을 닫으면 터미널이 종료됩니다. 해당 ID의 탭이나 창이 없으면 `focus`, `close`, `closePane`은 아무 작업도 하지 않습니다.
+
+`target`은 `{ panelId, params? }`입니다. 기본적으로 `open`은 reveal 동작을 합니다. 같은 패널과 ID의 탭이 열려 있으면 Paseo가 현재 위치에서 포커스하고 새 `revision`과 함께 params를 다시 보냅니다. `placement`는 아직 열리지 않은 탭이 들어갈 위치만 결정합니다. 열린 탭을 옮기려면 `move`를 호출하세요.
+
+| `placement` | 탭이 들어갈 위치 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: "focused" }` | 기본값입니다. 포커스된 창, 또는 패널을 해당 위치에 둘 수 없다면 패널의 첫 번째 허용 위치입니다. |
+| `{ type: "pane", paneId }` | 지정한 창입니다. |
+| `{ type: "beside" }` | 측면 창입니다. 처음 사용할 때 Paseo가 만듭니다. |
+| `{ type: "split", paneId, side, size? }` | `paneId`의 `left`, `right`, `top`, `bottom`에 생기는 새 창입니다. `size`는 `paneId`가 사용하던 공간에서 차지할 비율이며 0.1~0.9입니다. `size`가 없으면 UI에서 만든 분할과 같은 크기가 됩니다. |
+| `{ type: "explorer" }` | Explorer입니다. |
+
+| `intent` | 효과 |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| `"reveal"` | 기본값입니다. 열린 탭을 재사용하고 표시한 뒤 포커스합니다. |
+| `"background"` | 포커스를 가져오지 않고 탭을 재사용하거나 추가합니다. |
+| `"new"` | 탭을 추가합니다. 에이전트, 터미널, 브라우저, 변경 사항, 파일에서는 `"reveal"`처럼 작동합니다. |
+
+패널이 등록되지 않았거나, 패널이 params를 거부하거나, 패널이 placement를 허용하지 않거나, 창이 없거나, 창을 더 분할할 수 없으면 `open`이 예외를 던집니다. `move`도 같은 placement 오류와 열리지 않은 탭에 대해 예외를 던집니다. 자체 패널은 진입점 함수가 반환된 뒤 등록되므로 콜백이나 구성 요소에서 `open`을 호출하세요.
+
+레이아웃을 바꾸는 모든 메서드는 이 클라이언트가 플러그인 호스트의 작업공간을 모르면 `PluginWorkspaceUnavailableError`를 던집니다. 호스트의 작업공간을 아직 불러오지 않은 때도 포함됩니다.
+
+### 패널 ID
+
+패널 ID는 `<pluginId>/<panelId>`입니다. 접두사 없는 ID는 자체 패널을 뜻합니다. 읽기에서는 항상 정규화된 전체 형식을 반환합니다. 작업공간 패널은 params가 없고 에이전트 패널은 `{ agentId }`를 받습니다.
+
+Paseo 자체 패널은 `paseo` 네임스페이스를 사용합니다.
+
+| 패널 ID | 표시 내용 | Params | 위치 |
+| -------------------- | ---------------------------- | -------------------------------- | ------------------- |
+| `paseo/agent` | 에이전트 채팅 | `{ agentId }` | workspace, explorer |
+| `paseo/subagent` | 공급자의 하위 에이전트 | `{ parentAgentId, subagentId }` | workspace, explorer |
+| `paseo/terminal` | 터미널 | `{ terminalId }` | workspace, explorer |
+| `paseo/browser` | 브라우저 탭 | `{ browserId }` | workspace |
+| `paseo/file` | 파일 | `{ path, lineStart?, lineEnd? }` | workspace, explorer |
+| `paseo/diff` | 작업 중인 diff | 없음 | workspace, explorer |
+| `paseo/commit-diff` | 한 커밋의 diff | `{ sha }` | workspace, explorer |
+| `paseo/pull-request` | 작업공간의 풀 요청 | 없음 | workspace, explorer |
+| `paseo/changes` | 변경 사항 트리 | 없음 | explorer |
+| `paseo/files` | 파일 트리 | `{ reveal? }` | explorer |
+
+- `path`는 작업공간 디렉터리 기준 상대 경로나 절대 경로입니다. `lineEnd`에는 `lineStart`가 필요하며 더 작을 수 없습니다.
+- `reveal`은 확장하고 선택할 작업공간 내부 경로입니다. 상대 경로이며 `..`을 포함할 수 없습니다. 읽기에서는 반환하지 않습니다.
+- `paseo/new_tab`, `paseo/draft`, `paseo/setup`은 읽기에 나타납니다. `open`으로 열 수 없습니다.
+
+### 레이아웃 읽기
+
+`get()`은 현재 상태를 반환합니다.
+
+| 필드 | 의미 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `panes` | 읽기 순서의 표시된 창입니다. `{ id, kind, tabIds, activeTabId }`이며 `kind`는 `main` 또는 `explorer`입니다. Explorer는 표시 중일 때 나열됩니다. |
+| `tabs` | 숨겨진 Explorer의 탭을 포함한 모든 열린 탭입니다. `{ id, paneId, panelId, params, locations, title, modified }`입니다. |
+| `focusedPaneId` | 포커스된 기본 창입니다. Explorer는 포커스를 받지 않습니다. 표시 내용을 알려면 `activeTabId`를 읽으세요. |
+| `focusedTabId` | 포커스된 창의 활성 탭 또는 휴대폰에서 작업공간 위에 표시된 탭입니다. |
+| `explorer` | `{ visible }`입니다. |
+
+이 클라이언트가 모르는 작업공간에 대해 `get()`은 빈 목록, `null` ID, 숨겨진 Explorer를 반환합니다. 레이아웃이 바뀔 때까지 `get()`은 같은 객체를 반환합니다. `subscribe(listener)`는 레이아웃이 바뀐 뒤 `listener({ type: "changed" })`를 호출하고 구독 취소 함수를 반환합니다. 플러그인이 중지되면 Paseo가 남아 있는 구독을 해제합니다.
+
+구성 요소에서는 `useWorkspaceLayout`에 선택자를 전달하세요. 선택 결과를 얕게 비교하며, 결과가 바뀌면 구성 요소를 다시 렌더링합니다.
+
+```tsx
+const path = useWorkspaceLayout(workspaceId, (state) => {
+  const focused = state.tabs.find((tab) => tab.id === state.focusedTabId);
+  return focused?.panelId === "paseo/file" ? String(focused.params.path) : null;
+});
+```
+
+패널은 `tab.id`로 자체 탭을 찾습니다. 예: `workspaceLayout.close(tab.id)`.
+
+### 휴대폰과 터치 태블릿
+
+휴대폰과 터치 태블릿은 기본 창을 하나만 표시하므로 `pane`, `beside`, `split`은 모두 그 창을 뜻합니다. 별도 확인 없이 같은 코드가 모든 레이아웃에서 작동합니다.
+
+휴대폰에서는 다음과 같이 작동합니다.
+
+- 파일, 하위 에이전트 또는 자식 에이전트 채팅을 기본 창에서 열면 작업공간 위에 표시됩니다. 해당 `paneId`는 `null`입니다.
+- Explorer가 화면을 덮습니다. 앱에는 현재 화면의 작업공간 위에 표시되는 Explorer 오버레이 하나와 에이전트 목록 하나가 있습니다.
+
+화면에 표시되지 않은 작업공간에서는 레이아웃 명령이 해당 작업공간의 레이아웃을 바꾸지만 화면에 표시된 항목을 열거나 닫지는 않습니다. 탭은 해당 작업공간 안에서 계속 선택됩니다. `close`와 `closePane`도 UI와 마찬가지로 먼저 사용자에게 묻습니다.
+
+- 휴대폰에서 `navigation.openWorkspace`를 호출하면 Explorer가 닫히고 방금 연 탭이 작업공간 안에서 선택됩니다. 예를 들어 사용자가 해당 작업공간에서 실행하는 명령이라면 작업공간이 화면에 표시된 뒤 `explorer.show()`를 호출하세요.
+- 휴대폰에서 `get().explorer.visible`은 화면에 어떤 작업공간이 있든 앱의 단일 오버레이 상태를 보고합니다.
+
+### 생성한 항목 배치하기
+
+먼저 모든 항목을 만드세요. 그런 다음 레이아웃 호출 사이에 `await` 없이 배치해 사용자가 중간에 레이아웃을 바꿀 수 없게 하세요.
+
+```ts
+async onSelect({ paseo, workspace, workspaceLayout }) {
+  const ref = paseo.workspaces.ref(workspace.id);
+  const [agent, terminal] = await Promise.all([
+    ref.agents.create({ config: { provider: "codex/gpt-5.5" }, prompt: "Run the tests" }),
+    ref.terminals.create({ name: "tests" }),
+  ]);
+  workspaceLayout.open({ panelId: "paseo/agent", params: { agentId: agent.id } });
+  const tests = workspaceLayout.open({ panelId: "paseo/terminal", params: { terminalId: terminal.id } });
+  workspaceLayout.move(tests.tabId, { type: "beside" });
+},
+```
+
+Paseo는 새 터미널과 부모가 없는 새 에이전트에 대해 자체적으로 탭을 추가합니다. 이 작업은 `open`이 실행되기 전에 일어날 수 있으며, `open`은 열린 탭을 현재 위치에 둡니다. 그런 탭을 원하는 위치에 놓으려면 `move`를 호출하세요. `parent`로 만든 자식 에이전트에는 자동으로 탭이 생기지 않습니다.
 
 ## 파일 패널
 
@@ -2120,10 +2283,10 @@ client.addCommandCenterItem({
   icon: "Scan",
   keywords: ["inspect"],
   context: "agent",
-  async onSelect({ paseo, rpc, workspace, agent, openPanel }) {
+  async onSelect({ paseo, rpc, workspace, agent, workspaceLayout }) {
     await paseo.workspaces.ref(workspace.id).setTitle(`Review ${agent.id}`);
     await rpc(refreshReview, { agentId: agent.id });
-    openPanel("review");
+    workspaceLayout.open({ panelId: "review", params: { agentId: agent.id } });
   },
 });
 ```
@@ -2144,16 +2307,18 @@ client.addCommandCenterItem({
 모든 콜백은 다음 값을 전달받습니다.
 
 | 필드 | 컨텍스트 | 의미 |
-| ------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| ---------------------- | ------------------- | --------------------------------------------------------------------------------------- |
 | `context` | 전체 | 해당 컨텍스트를 구분하는 값. |
 | `paseo` | 전체 | 선택한 호스트의 기존 `PaseoApi`. |
 | `rpc(contract, input)` | 전체 | 이 설치본의 데몬 측 플러그인 핸들러를 호출하는 타입 지정 함수. |
 | `openScreen(input)` | 전체 | 이 플러그인이 등록한 화면 중 하나를 `{ screenId, params? }`로 엽니다. |
 | `workspace` | 작업공간 및 에이전트 | 동기적 작업공간 스냅샷. |
 | `agent` | 에이전트 | 해당 에이전트의 동기적 스냅샷. |
-| `openPanel(id, options?)` | 작업공간 및 에이전트 | 콜백의 현재 컨텍스트에서 등록된 패널을 엽니다. Explorer를 대상으로 하려면 `{ location: "explorer" }`를 전달하세요. |
+| `workspaceLayout` | 작업공간 및 에이전트 | `workspace`의 [창과 탭](#workspace-layout)입니다. Paseo 0.18.3 이상이 필요합니다. |
 
-에이전트 콜백은 에이전트 패널이나 작업공간 패널을 열 수 있습니다. 작업공간 콜백은 작업공간 패널만 열 수 있습니다. 알 수 없는 화면 및 패널 ID는 사용자에게 보이는 오류로 실패합니다. 일반 작업공간, 에이전트, 공급자, 데몬 설정 작업에는 `paseo`를 사용하세요. 플러그인별 파일 시스템, 자격 증명, 공급자 또는 데몬 로컬 작업에는 `rpc`를 사용하세요.
+알 수 없는 화면 및 패널 ID는 사용자에게 보이는 오류로 실패합니다. 일반 작업공간, 에이전트, 공급자, 데몬 설정 작업에는 `paseo`를 사용하세요. 플러그인별 파일 시스템, 자격 증명, 공급자 또는 데몬 로컬 작업에는 `rpc`를 사용하세요.
+
+**더 이상 권장되지 않으며 2027-05-01 이후 제거:** 명령 컨텍스트와 `client`의 `openPanel(id, options?)`은 계속 작동합니다. [마이그레이션 가이드](/docs/plugins/migration#openpanel-in-v018)에 나온 대로 [작업공간 레이아웃](#workspace-layout)을 통해 패널을 여세요.
 
 ## 슬래시 명령
 
@@ -2165,9 +2330,9 @@ client.addSlashCommand({
   description: "Run the review bot",
   argumentHint: "[scope]",
   context: "agent",
-  async onSubmit({ args, agent, rpc, openPanel }) {
+  async onSubmit({ args, agent, rpc, workspaceLayout }) {
     await rpc(refreshReview, { agentId: agent.id, scope: args });
-    openPanel("review");
+    workspaceLayout.open({ panelId: "review", params: { agentId: agent.id } });
   },
 });
 ```
@@ -2201,7 +2366,7 @@ const review = client.addHeaderButton({
     behavior: {
       kind: "action",
       onPress() {
-        client.openPanel("review", { workspaceId });
+        client.workspaceLayout(workspaceId).open({ panelId: "review" });
       },
     },
   },
@@ -2493,7 +2658,7 @@ const pill = client.addComposerPill({
     behavior: {
       kind: "action",
       onPress() {
-        client.openPanel("review", { workspaceId, agentId });
+        client.workspaceLayout(workspaceId).open({ panelId: "review", params: { agentId } });
       },
     },
   },

@@ -235,30 +235,21 @@ ID, 분기 이름, 작업 트리 경로입니다. 스크립트는 셸 없이 직
 같은 블록. Paseo는 외부 할당자를 신뢰하므로 반환된 포트가 이미 사용 중일 수 있습니다.
 Paseo가 연결할 서비스의 예입니다.
 
-### 역방향 프록시
+### 공개 터널
 
-모든 서비스는 결정적 호스트 이름에서 데몬을 통해 접근할 수 있습니다.
-
-```
-http://<script>--<branch>--<project>.localhost:<daemon-port>
-
-# on the default branch, the branch label is dropped:
-http://<script>--<project>.localhost:<daemon-port>
-```
-
-`*.localhost`은 최신 시스템에서 `127.0.0.1`으로 확인되므로 이러한 URL은 기본적으로 작동합니다. 프록시는 WebSocket 업그레이드를 지원합니다.
+실행 중인 모든 서비스는 할당된 `http://localhost:<port>`에서 수신합니다. 실행 중인 서비스를 HTTPS로 공유하려면 작업공간 **스크립트** 메뉴를 열고 **터널**을 선택한 다음 Cloudflare Tunnel이나 Tailscale Funnel 같은 등록된 터널 공급자를 고르세요. 서비스를 중지하거나 다시 시작할 때, 프로세스가 종료될 때, 또는 작업공간을 보관할 때 Paseo가 터널을 해제합니다.
 
 ### 서비스 간
 
-동일한 작업 영역에서 시작된 서비스는 서로의 포트와 프록시 URL을 확인합니다. 위의 `web` 및 `api`이 주어지면 각 프로세스는 다음을 얻습니다.
+동일한 작업공간에서 시작된 서비스는 서로의 로컬 포트와 URL을 확인합니다. 위의 `web`과 `api`를 사용하면 각 프로세스는 다음 값을 받습니다.
 
 ```
 PASEO_PORT=3000                         # this service's port
-PASEO_URL=http://web--my-app.localhost:6767  # this service's proxy URL
+PASEO_URL=http://localhost:3000         # this service's local URL
 PASEO_SERVICE_API_PORT=51732
-PASEO_SERVICE_API_URL=http://api--my-app.localhost:6767
+PASEO_SERVICE_API_URL=http://localhost:51732
 PASEO_SERVICE_WEB_PORT=3000
-PASEO_SERVICE_WEB_URL=http://web--my-app.localhost:6767
+PASEO_SERVICE_WEB_URL=http://localhost:3000
 ```
 
 스크립트 이름은 대문자이고 영숫자가 아닌 이름은 `_`이 됩니다. 포트를 하드 코딩하는 대신 프런트엔드를 `$PASEO_SERVICE_API_URL`으로 지정하세요.
