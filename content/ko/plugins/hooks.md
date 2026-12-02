@@ -88,6 +88,7 @@ interface PluginHookWorkspace {
   cwd: string;
   name: string | null;
   archivedAt: string | null;
+  readonly untrusted: boolean;
   metadata: Record<string, JsonValue>;
 }
 
@@ -97,14 +98,15 @@ type PluginTurnOutcome =
   | { kind: "canceled"; reason: string };
 ```
 
-| 필드         | 형태 / 의미                                                                             |
-| ------------ | --------------------------------------------------------------------------------------- |
-| `background` | [백그라운드 에이전트](#background-agents)이면 `true`                                   |
-| `turnId`     | 공급자가 보고한 `string` 또는 `null`. 재개된 세션 전체에서 고유함                     |
-| `timeline`   | 사용 중단됨. 항상 `[]`이며 기록은 SDK로 가져옴                                         |
-| `request`    | SDK `AgentPermissionRequest`. `kind`는 `tool`, `plan`, `question`, `mode` 또는 `other` |
-| `resolution` | SDK `AgentPermissionResponse`                                                           |
-| `archivedAt` | 타임스탬프 문자열                                                                       |
+| 필드         | 형태 / 의미                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `background` | [백그라운드 에이전트](#background-agents)이면 `true`                                                       |
+| `untrusted`  | 작업공간 또는 작업 트리가 포크 변경 요청 같은 신뢰할 수 없는 소스에서 왔으면 `true`                         |
+| `turnId`     | 공급자가 보고한 `string` 또는 `null`. 재개된 세션 전체에서 고유함                                         |
+| `timeline`   | 사용 중단됨. 항상 `[]`이며 기록은 SDK로 가져옴                                                             |
+| `request`    | SDK `AgentPermissionRequest`. `kind`는 `tool`, `plan`, `question`, `mode` 또는 `other`                     |
+| `resolution` | SDK `AgentPermissionResponse`                                                                               |
+| `archivedAt` | 타임스탬프 문자열                                                                                           |
 
 ## 메타데이터
 
@@ -238,7 +240,7 @@ Paseo는 심볼릭 링크로 된 상위 경로를 해석하고 반환된 경로�
 
 ## worktree.create.after
 
-Paseo는 새 Git 작업 트리가 생긴 뒤 작업공간 등록, 설정, 터미널 또는 에이전트보다 먼저 이 훅을 기다립니다. 절대 작업 트리 경로, 브랜치 이름 및 소스 체크아웃 디렉터리인 `{ worktree: { path, branch, sourceCheckout } }`를 받습니다. 아직 작업공간 ID는 없습니다. 아무것도 반환하지 말고 작업 트리에 파일을 직접 쓰세요. 예외를 던지거나 30초를 초과하면 생성을 중단하고 새 작업 트리를 제거합니다.
+Paseo는 새 Git 작업 트리가 생긴 뒤 작업공간 등록, 설정, 터미널 또는 에이전트보다 먼저 이 훅을 기다립니다. 절대 작업 트리 경로, 브랜치 이름, 소스 체크아웃 디렉터리와 작업 트리가 포크 변경 요청 같은 신뢰할 수 없는 소스에서 왔는지를 나타내는 `{ worktree: { path, branch, sourceCheckout, untrusted } }`를 받습니다. 아직 작업공간 ID는 없습니다. 아무것도 반환하지 말고 작업 트리에 파일을 직접 쓰세요. `worktree.untrusted`가 `true`이면 비밀 복사나 저장소에서 정의한 자동화 실행을 건너뛰세요. 예외를 던지거나 30초를 초과하면 생성을 중단하고 새 작업 트리를 제거합니다.
 
 branch-off, 브랜치 체크아웃 및 PR 체크아웃 생성에 적용됩니다. 사라진 보관 작업 트리를 복원할 때는 별도의 복구 경로를 사용하며 이 훅을 발생시키지 않습니다.
 
@@ -246,6 +248,7 @@ branch-off, 브랜치 체크아웃 및 PR 체크아웃 생성에 적용됩니다
 import { copyFile } from "node:fs/promises";
 
 server.addHook("worktree.create.after", async ({ worktree }) => {
+  if (worktree.untrusted) return;
   await copyFile(`${worktree.sourceCheckout}/.env`, `${worktree.path}/.env`);
 });
 ```

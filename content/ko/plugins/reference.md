@@ -101,7 +101,7 @@ my-plugin/
 
 ### 요구 사항
 
-`requirements`는 선택적 객체입니다. 현재 지원되는 키 `paseo`에는 npm semver 범위를 사용할 수 있습니다.
+`requirements`는 선택적 객체입니다. 지원되는 키 `paseo`와 `app`에는 npm semver 범위를 사용할 수 있습니다.
 `requirements.paseo`를 생략하면 `<0.8.0`, 즉 최초로 호환성을 깨는 플러그인 릴리스보다 앞서 만들어진
 플러그인을 의미합니다. Paseo 0.8 이상은 이를 거부하고 [마이그레이션 가이드](migration) 링크를 표시합니다.
 빈 문자열, 잘못된 범위 및 알 수 없는 매니페스트 요구 사항 키는 거부됩니다.
@@ -128,7 +128,22 @@ Paseo 시험판 버전은 안정화 핵심 버전(`major.minor.patch`)이 만족
 코드를 평가하기 전에 자체 버전을 확인하고 **설정 → 플러그인**에 비호환 상태를 표시합니다. 데몬이 호환된다고
 해서 오래된 앱도 호환되는 것은 아닙니다. 클라이언트 진입점이 없는 플러그인은 연결된 앱 버전과 일치하지 않아도 됩니다.
 
-예: `Plugin "review" requires Paseo >=0.8.0. Your daemon is 0.7.2.` 호환되는 플러그인 리비전을
+기본적으로 `requirements.paseo`는 데몬과 앱 모두에 적용됩니다. 두 대상을 분리하려면
+`requirements.app`을 추가하세요. 그러면 `paseo`는 데몬만 제한하고 `app`은 앱의 클라이언트 번들만
+제한합니다. 모바일 앱은 데몬보다 업데이트가 늦으므로, 백엔드에는 최신 릴리스가 필요하지만 클라이언트
+코드에는 필요하지 않을 때 사용하세요.
+
+```json
+{ "requirements": { "paseo": ">=0.18.2", "app": ">=0.12.0" } }
+```
+
+`requirements.app`에는 이를 도입한 릴리스의 데몬이 필요합니다. 이전 데몬은 매니페스트를 엄격히 검증하여
+범위를 확인하기 전에 설치 및 로드 시 알 수 없는 키를 거부하므로 버전 메시지를 표시하지 않습니다. `app`을
+사용할 때는 항상 `requirements.paseo`를 해당 릴리스 이상으로 설정하세요. `paseo`는 계속 데몬의 최소
+버전이며, `app`보다 먼저 출시되어 이를 무시하고 `paseo`를 계속 적용하는 앱의 대체 조건이기도 합니다.
+
+예: `Plugin "review" requires Paseo >=0.8.0. Your daemon is 0.7.2.` `requirements.app` 범위를 만족하지
+못한 경우 메시지는 `requires Paseo app >=0.12.0. Your app is 0.11.0.`입니다. 호환되는 플러그인 리비전을
 사용하거나 이름이 표시된 런타임을 업데이트하세요. 0.8 이전 릴리스는 이 매니페스트 필드를 이해하지 못하며
 새 진단을 표시할 수 없습니다.
 
@@ -282,7 +297,7 @@ Paseo는 클라이언트 코드에 다음 모듈을 제공합니다.
 
 위와 정확히 일치하는 모듈 지정자는 호스트의 런타임 인스턴스를 사용합니다. 다른 호스트 모듈을 요청하는 클라이언트 번들은 `Module "<name>" is not available in plugin client code` 오류와 함께 실패합니다.
 
-`lucide-react-native`, `react-native-svg` 또는 DOM 라이브러리를 가져오지 마세요. 기여의 `icon` 필드에는 [Lucide 아이콘 이름](https://lucide.dev/icons/), 인라인 SVG 또는 구성 요소를 설정하세요. Paseo가 아이콘을 검증하고 렌더링합니다. [아이콘](#icons)을 참조하세요.
+`lucide-react-native`, `react-native-svg` 또는 DOM 라이브러리를 가져오지 마세요. 플러그인 UI에서는 호스트가 렌더링하는 `Icon` 및 `ProviderIcon` 구성 요소를 사용하세요. 기여의 `icon` 필드에는 [Lucide 아이콘 이름](https://lucide.dev/icons/), 인라인 SVG 또는 구성 요소를 설정하세요. Paseo가 아이콘을 검증하고 렌더링합니다. [아이콘](#icons)을 참조하세요.
 
 ### 크로스 플랫폼 규칙
 
@@ -1483,6 +1498,24 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 | `color` | `string` | 아니요 | 아이콘 색상 및 SVG `currentColor`. 플러그인 테마 토큰을 사용하세요. |
 
 알 수 없는 이름이나 규칙을 위반하는 SVG는 아무것도 렌더링하지 않습니다.
+
+`ProviderIcon`은 기본 제공 공급자, 카탈로그 공급자 또는 플러그인이 제공하는 에이전트 공급자의 Paseo
+아이콘을 렌더링합니다. `hostId`를 생략하면 현재 플러그인이 설치된 호스트를 사용합니다. 사이드바 보기처럼
+여러 호스트에 걸쳐 렌더링할 때는 `hostId`를 명시적으로 전달하세요.
+
+```tsx
+<ProviderIcon provider="codex" size={18} color={theme.colors.foreground} />
+<ProviderIcon provider="codex" hostId={host.id} size={18} color={theme.colors.foreground} />
+```
+
+| Prop       | 타입     | 필수   | 동작                                                         |
+| ---------- | -------- | ------ | ------------------------------------------------------------ |
+| `provider` | `string` | 예     | `codex`, `claude`, `cursor` 같은 공급자 ID.                  |
+| `hostId`   | `string` | 아니요 | 대상 호스트 ID. 기본값은 현재 플러그인 설치본입니다.         |
+| `size`     | `number` | 아니요 | 아이콘의 너비와 높이. 기본값은 24입니다.                     |
+| `color`    | `string` | 아니요 | 아이콘 색상 및 SVG `currentColor`. 플러그인 테마 토큰을 사용하세요. |
+
+알 수 없는 공급자는 Paseo의 표준 공급자 대체 아이콘을 렌더링합니다.
 
 ## 타임라인 항목
 

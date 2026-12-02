@@ -116,6 +116,53 @@ category: Plugins
 `media`를 선언하는 대신 제출 이슈나 검토 PR에 적절한 공개 이미지 URL을 제공할 수 있습니다. 검토자는
 새 플러그인 릴리스 없이도 해당 이미지를 목록에 추가할 수 있습니다.
 
+## 후원 링크
+
+`paseo.sh/plugins`의 작성자 카드 아래와 앱 내 플러그인 갤러리에 후원 버튼을 표시하려면 후원 링크를
+추가하세요. 모든 링크는 HTTPS를 사용해야 합니다.
+
+플러그인별 링크는 `paseo-plugin.json`에 선언합니다.
+
+```json
+{
+  "id": "review-tools",
+  "funding": [
+    { "url": "https://github.com/sponsors/acme" },
+    { "url": "https://ko-fi.com/acme", "label": "Buy me a coffee" }
+  ]
+}
+```
+
+각 항목에는 필수 `url`, 선택적 `platform`, 선택적 `label`을 지정할 수 있습니다. `platform`을
+생략하면 레지스트리가 인식 가능한 URL에서 이를 추론합니다.
+
+레지스트리는 다음 순서로 후원 링크를 수집하며, 링크를 제공하는 첫 번째 소스에서 중단합니다.
+
+1. 레지스트리 레코드의 `listing.funding`(유지관리자 재정의).
+2. `paseo-plugin.json`의 `funding`.
+3. npm 및 Git 플러그인 모두에 적용되는 `package.json`의 `funding`(npm의 문자열, 객체 또는 배열 형식).
+4. 플러그인 저장소나 GitHub 소유자의 `.github` 저장소에 있는 `.github/FUNDING.yml`.
+
+`.github/FUNDING.yml`이나 더 높은 우선순위의 소스에 포함되지 않은 작성자의 GitHub Sponsors 프로필은
+자동으로 추가되지 않습니다. 한 플러그인에서 저장소 후원 링크를 숨기려면 `paseo-plugin.json`에
+`"funding": []`를 설정하세요.
+
+인식되는 플랫폼은 해당 브랜드 아이콘과 기본 버튼 레이블로 렌더링됩니다.
+
+| 플랫폼          | 식별자           | URL 예시                           |
+| --------------- | ---------------- | ---------------------------------- |
+| GitHub Sponsors | `github`         | `https://github.com/sponsors/acme` |
+| Ko-fi           | `kofi`           | `https://ko-fi.com/acme`           |
+| Buy Me a Coffee | `buymeacoffee`   | `https://buymeacoffee.com/acme`    |
+| Open Collective | `opencollective` | `https://opencollective.com/acme`  |
+| Patreon         | `patreon`        | `https://patreon.com/acme`         |
+| Polar           | `polar`          | `https://polar.sh/acme`            |
+| Liberapay       | `liberapay`      | `https://liberapay.com/acme`       |
+| PayPal          | `paypal`         | `https://paypal.me/acme`           |
+
+그 밖의 HTTPS 후원 URL은 일반 Sponsor 버튼으로 렌더링됩니다. 사용자 지정 버튼 텍스트를 사용하려면
+`paseo-plugin.json`에 `label`을 지정하세요. 중복 URL은 자동으로 제거됩니다.
+
 ## npm에 게시하기
 
 ### 1. 패키지 식별 정보 설정하기
