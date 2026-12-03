@@ -34,7 +34,7 @@ Paseo 데몬은 에이전트를 실행하려는 노트북, Mac Mini, VPS, Docker
 1. 처음 실행할 때 데몬은 영구 Curve25519 키 쌍을 생성해 `$PASEO_HOME/daemon-keypair.json`에 저장합니다. Unix에서는 모드가 `0600`입니다.
 2. QR 코드를 스캔하거나 페어링 링크(`https://app.paseo.sh/#offer=...`)를 열면 클라이언트가 URL 프래그먼트에서 데몬의 공개 키를 읽습니다. 브라우저는 URL 프래그먼트를 서버에 전송하지 않으므로 `app.paseo.sh`에는 이 키가 보이지 않습니다.
 3. 클라이언트가 릴레이를 통해 연결하면 양쪽이 새로운 임시 키를 생성하고 데몬의 공개 키에 바인딩된 Noise `NK` 핸드셰이크를 실행합니다. 핸드셰이크는 `X25519`, `ChaCha20-Poly1305`, `SHA-256`을 사용합니다. 데몬은 핸드셰이크가 끝날 때까지 모든 명령을 무시합니다.
-4. 핸드셰이크가 끝나면 모든 메시지는 `ChaCha20-Poly1305`와 증가하는 카운터로 암호화됩니다. 어느 한쪽이 Noise를 지원하지 않는 이전 버전이면 양쪽이 모두 업데이트될 때까지 세션이 NaCl `box`(`XSalsa20-Poly1305`)로 대체됩니다.
+4. 핸드셰이크가 끝나면 모든 메시지는 `ChaCha20-Poly1305`와 증가하는 카운터로 암호화됩니다. 어느 한쪽이 Noise를 지원하지 않는 이전 버전이고 데몬이 레거시 연결을 허용하면(`daemon.relay.requireProtectedSecurity: false`) 세션이 NaCl `box`(`XSalsa20-Poly1305`)로 대체됩니다.
 
 릴레이에는 IP 주소, 연결 시점, 메시지 크기, 세션 ID, 공개 핸드셰이크 프레임만 보입니다. 메시지 내용을 읽거나 변조하거나 암호화 키를 파생할 수 없습니다.
 
@@ -47,7 +47,7 @@ Paseo 데몬은 에이전트를 실행하려는 노트북, Mac Mini, VPS, Docker
 - 메시지 위조 또는 수정: 인증 암호화가 변조된 페이로드를 거부합니다.
 - 이전 메시지 재생: 각 Noise 세션은 양쪽의 새로운 임시 키를 사용하고 메시지 카운터를 검사합니다. 재생되거나 중복되거나 순서가 바뀐 메시지는 연결을 종료합니다.
 
-마이그레이션 중에는 기본적으로 레거시 NaCl `box` 세션도 계속 지원되며 재생 방지 기능은 없습니다. 데몬과 클라이언트를 모두 업데이트한 뒤 `config.json`에서 `daemon.relay.requireProtectedSecurity`를 `true`로 설정하고 데몬을 다시 시작하면 Noise 핸드셰이크를 필수로 만들 수 있습니다.
+보호된 Noise 핸드셰이크는 기본적으로 필수입니다(`daemon.relay.requireProtectedSecurity: true`). 레거시 NaCl `box` 세션에는 재생 방지 기능이 없으며, 이전 클라이언트를 업데이트하는 동안 `config.json`에서 `daemon.relay.requireProtectedSecurity`를 명시적으로 `false`로 설정하지 않으면 거부됩니다.
 
 ### 신뢰 모델
 
