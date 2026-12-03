@@ -305,7 +305,7 @@ Paseo는 클라이언트 코드에 다음 모듈을 제공합니다.
 
 | 사용해야 할 것 | 사용하지 말아야 할 것 |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `react-native`의 `View`, `Text`, `Pressable`, `ScrollView`, `TextInput` | `<div>`, `<span>`, `<button>` 또는 모든 HTML 요소 |
+| `react-native`의 `View`, `Text`, `Pressable`, `TextInput`; `@getpaseo/plugin/client/ui`의 `ScrollView`와 `FlatList` | `<div>`, `<span>`, `<button>` 또는 모든 HTML 요소 |
 | `theme.colors`와 `layout.compact`로 만든 `style` 객체 | `className`, CSS 문자열 또는 하드코딩한 색상 |
 | `onPress` | `onClick`, `onMouseEnter` 또는 다른 DOM 핸들러 |
 | `Linking`, `Clipboard` 방식의 React Native API | 구성 요소 내의 `window`, `document`, `localStorage`, `navigator`, `location` |
@@ -646,9 +646,9 @@ type UsageProblem =
 의미하며, 순서가 지정된 로그인 입력값이 일치할 때만 가져오기가 5분 캐시를 공유합니다. 각 로그인
 가져오기의 제한 시간은 20초입니다.
 
-가져올 때마다 사용자에게 비용이 드는 경우, 예를 들어 공급업체가 요청할 때만 실행하라고 하는 할당량 확인에는 `refresh: "manual"`을 설정하세요. **Paseo 0.18.3이 필요합니다.** 이전 버전은 이 필드를 무시하고 자체 일정에 따라 가져오므로 `requirements.paseo`를 `>=0.18.3`으로 설정하세요. 그러면 Paseo는 사용자가 사용량에서 **새로 고침**을 선택하거나 `paseo usage ls --refresh`를 실행할 때만 `fetch()`를 호출합니다. 데몬 시작, 사용량 열기, 사이드바 요약, 에이전트 팝오버에서는 호출하지 않습니다. 데몬 시작 후 처음 새로 고칠 때까지 보고서는 `not_fetched` 상태이며 카드가 사용자에게 새로 고치라고 안내합니다. 이후에는 다음 새로 고침까지 마지막 결과를 표시하고 실패한 가져오기를 다시 시도하지 않습니다. 보고서에는 `refresh: "manual"`이 포함되므로 모든 클라이언트가 값이 요청할 때만 바뀐다는 점을 알 수 있습니다. 검색은 목록을 읽을 때마다 계속 실행되므로 `discover()`에는 비용이 드는 호출을 넣지 마세요.
+가져올 때마다 사용자에게 비용이 드는 경우, 예를 들어 공급업체가 요청할 때만 실행하라고 하는 할당량 확인에는 `refresh: "manual"`을 설정하세요. **Paseo 0.19.0이 필요합니다.** 이전 버전은 이 필드를 무시하고 자체 일정에 따라 가져오므로 `requirements.paseo`를 `>=0.19.0`으로 설정하세요. 그러면 Paseo는 사용자가 사용량에서 **새로 고침**을 선택하거나 `paseo usage ls --refresh`를 실행할 때만 `fetch()`를 호출합니다. 데몬 시작, 사용량 열기, 사이드바 요약, 에이전트 팝오버에서는 호출하지 않습니다. 데몬 시작 후 처음 새로 고칠 때까지 보고서는 `not_fetched` 상태이며 카드가 사용자에게 새로 고치라고 안내합니다. 이후에는 다음 새로 고침까지 마지막 결과를 표시하고 실패한 가져오기를 다시 시도하지 않습니다. 보고서에는 `refresh: "manual"`이 포함되므로 모든 클라이언트가 값이 요청할 때만 바뀐다는 점을 알 수 있습니다. 검색은 목록을 읽을 때마다 계속 실행되므로 `discover()`에는 비용이 드는 호출을 넣지 마세요.
 
-요금 제한의 `Retry-After`처럼 공급업체가 다시 요청할 시각을 알려 주면 `retryAt`을 ISO 시각으로 지정해 `{ status: "error", error, retryAt }`을 반환하세요. **Paseo 0.18.3이 필요합니다.** 이전 버전은 이 필드를 무시합니다. 그러면 사용자가 **새로 고침**을 선택한 경우를 제외하고 Paseo는 해당 계정에 대해 `retryAt` 전에 `fetch()`를 호출하지 않습니다. 새로 고침을 눌러도 공급업체를 일찍 호출하면 안 된다면 소스에서 대기를 유지하고 그 결과로 응답하세요. 이유는 `error`에 넣고 시각은 제외하세요. 사용량 카드는 `retryAt`까지 남은 시간을 표시하고 `paseo usage`는 이를 출력합니다. 0.18.3보다 이전 클라이언트에는 `error`만 표시됩니다.
+요금 제한의 `Retry-After`처럼 공급업체가 다시 요청할 시각을 알려 주면 `retryAt`을 ISO 시각으로 지정해 `{ status: "error", error, retryAt }`을 반환하세요. **Paseo 0.19.0이 필요합니다.** 이전 버전은 이 필드를 무시합니다. 그러면 사용자가 **새로 고침**을 선택한 경우를 제외하고 Paseo는 해당 계정에 대해 `retryAt` 전에 `fetch()`를 호출하지 않습니다. 새로 고침을 눌러도 공급업체를 일찍 호출하면 안 된다면 소스에서 대기를 유지하고 그 결과로 응답하세요. 이유는 `error`에 넣고 시각은 제외하세요. 사용량 카드는 `retryAt`까지 남은 시간을 표시하고 `paseo usage`는 이를 출력합니다. 0.19.0보다 이전 클라이언트에는 `error`만 표시됩니다.
 
 내장 세션 경로:
 
@@ -1357,7 +1357,12 @@ import { Markdown } from "@getpaseo/plugin/client/ui";
 
 ### 스크롤
 
-Paseo 모달에 표시될 수 있는 콘텐츠에는 `@getpaseo/plugin/client/ui`의 `ScrollView`와 `FlatList`를 가져오세요. React Native props와 ref를 받으며 시트 제스처와 연동됩니다. 시트 밖에서는 일반 React Native 스크롤을 사용합니다. 하단 시트 라이브러리를 직접 가져오지 마세요.
+React Native 스크롤러가 Paseo의 제스처와 충돌하는 곳에서는 `@getpaseo/plugin/client/ui`의 `ScrollView`와 `FlatList`를 가져오세요. React Native props와 ref를 받습니다.
+
+- **표면에 관계없이 모든 가로 스크롤러**: 탭, 칩, 넓은 표, 코드가 해당합니다. `horizontal`을 사용하면 목록에서 시작한 좌우 스와이프로 목록을 스크롤합니다. 휴대폰에서는 측면 패널을 열거나 닫지 않고, 시트에서는 시트를 끌지 않습니다. `react-native`의 가로 스크롤러는 iOS와 Android에서 스와이프를 패널에 빼앗길 수 있습니다.
+- **모달 안의 모든 스크롤러.** 좁은 레이아웃의 시트에서는 아래 설명과 같이 목록이 시트의 드래그 동작을 공유합니다.
+
+모달 밖의 세로 스크롤러는 어느 쪽에서 가져와도 동일하게 동작합니다. 하단 시트나 제스처 라이브러리를 직접 가져오지 마세요.
 
 세로 스크롤 소유자는 기본 모달 본문 또는 `scrollable={false}`로 설정한 자체 목록 중 하나만 사용하세요. 기본 스크롤 본문 안에 고정 높이 세로 목록을 중첩하면 Android에서 시트와 제스처를 두고 충돌할 수 있습니다. 가로 스크롤은 호스트의 세로 본문과 함께 사용할 수 있습니다.
 
@@ -1872,7 +1877,7 @@ export default function contribute(client: PluginClientContext) {
 `PluginWorkspacePanelParams`를 사용하고, 에이전트 패널은 `agentId`가 포함된
 `PluginAgentPanelParams`를 사용합니다. `revision`은 동일한 요청을 포함해 같은 탭에 params가 다시
 전송될 때마다 증가합니다.
-`tab.id`는 [작업공간 레이아웃](#workspace-layout)에서 사용하는 탭 ID입니다. Paseo 0.18.3 이상이 필요합니다.
+`tab.id`는 [작업공간 레이아웃](#workspace-layout)에서 사용하는 탭 ID입니다. Paseo 0.19.0 이상이 필요합니다.
 
 `tab.setModified(boolean)`은 저장하지 않은 작업을 표시하고 닫기 전에 확인을 요청합니다. `tab.state`는
 불투명한 영구 JSON이며 초기값은 `undefined`입니다. `tab.setState(value)`는 이 값을 교체합니다. 탭마다
@@ -1962,7 +1967,7 @@ Paseo는 탭 포커스, 분할, 닫기, 유지, 쿼리 상태, API/RPC 제공자
 
 ## 작업공간 레이아웃
 
-플러그인은 `PluginWorkspaceLayout` 핸들을 통해 이 클라이언트에서 작업공간의 창과 탭을 읽고 배치합니다. 배치는 탐색이 아닙니다. 어떤 메서드도 사용자가 보고 있는 화면을 바꾸지 않습니다. 배치한 뒤 작업공간을 표시하려면 구성 요소에서 `navigation.openWorkspace({ workspaceId })`를 호출하세요. Paseo 0.18.3 이상이 필요합니다.
+플러그인은 `PluginWorkspaceLayout` 핸들을 통해 이 클라이언트에서 작업공간의 창과 탭을 읽고 배치합니다. 배치는 탐색이 아닙니다. 어떤 메서드도 사용자가 보고 있는 화면을 바꾸지 않습니다. 배치한 뒤 작업공간을 표시하려면 구성 요소에서 `navigation.openWorkspace({ workspaceId })`를 호출하세요. Paseo 0.19.0 이상이 필요합니다.
 
 | 현재 위치 | 핸들을 얻는 방법 |
 | ----------------------------------------------------------- | ------------------------------------------------------ |
@@ -2347,7 +2352,7 @@ client.addCommandCenterItem({
 | `openScreen(input)` | 전체 | 이 플러그인이 등록한 화면 중 하나를 `{ screenId, params? }`로 엽니다. |
 | `workspace` | 작업공간 및 에이전트 | 동기적 작업공간 스냅샷. |
 | `agent` | 에이전트 | 해당 에이전트의 동기적 스냅샷. |
-| `workspaceLayout` | 작업공간 및 에이전트 | `workspace`의 [창과 탭](#workspace-layout)입니다. Paseo 0.18.3 이상이 필요합니다. |
+| `workspaceLayout` | 작업공간 및 에이전트 | `workspace`의 [창과 탭](#workspace-layout)입니다. Paseo 0.19.0 이상이 필요합니다. |
 
 알 수 없는 화면 및 패널 ID는 사용자에게 보이는 오류로 실패합니다. 일반 작업공간, 에이전트, 공급자, 데몬 설정 작업에는 `paseo`를 사용하세요. 플러그인별 파일 시스템, 자격 증명, 공급자 또는 데몬 로컬 작업에는 `rpc`를 사용하세요.
 

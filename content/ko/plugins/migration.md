@@ -229,7 +229,7 @@ const items = turn.entries.filter((entry) => entry.turnId === event.turnId).map(
 
 ### v0.18의 openPanel
 
-`openPanel`은 더 이상 권장되지 않으며 2027-05-01 이후 제거될 때까지 계속 작동합니다. [작업공간 레이아웃](./reference.md#workspace-layout) 핸들을 통해 패널을 열고, 이 핸들을 사용할 때는 `requirements.paseo`를 `>=0.18.3`으로 선언하세요.
+`openPanel`은 더 이상 권장되지 않으며 2027-05-01 이후 제거될 때까지 계속 작동합니다. [작업공간 레이아웃](./reference.md#workspace-layout) 핸들을 통해 패널을 열고, 이 핸들을 사용할 때는 `requirements.paseo`를 `>=0.19.0`으로 선언하세요.
 
 `openPanel`은 작업공간도 표시합니다. 핸들은 레이아웃만 배치합니다. 화면이나 작업공간 외부의 다른 위치에서는 `open`을 호출한 다음 `navigation.openWorkspace`를 호출하세요.
 
