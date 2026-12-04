@@ -83,6 +83,7 @@ my-plugin/
 | 기존 루트 진입점의 `plugin.addClientSlashCommand(command)`                                 | `index.client.tsx`의 `client.addSlashCommand(command)`                                    |
 | 기존 루트 진입점의 `plugin.addClientSide(fn)`                                              | 래퍼를 삭제하고 `fn`의 본문을 기본 클라이언트 진입점 함수로 옮기세요        |
 | 기존 클라이언트 콜백 안의 `client.addComposerPill(pill)`                                 | `index.client.tsx` 또는 가져온 `client/` 함수 안의 `client.addComposerPill(pill)` |
+| 새 선언형 작성기 필 기여 | `index.client.tsx`의 `client.addComposerPillItem({ id, title, Component })`. [작성기 필](reference#composer-pills) 참고 |
 | 새 작성기 항목 기여 | `index.client.tsx`의 `client.addComposerItem(item)`. [작성기 항목](reference#composer-items) 참고 |
 | 새 작업공간 항목 기여 | `index.client.tsx`의 `client.addNewWorkspaceItem(item)`. [새 작업공간 항목](reference#new-workspace-items) 참고 |
 | 새 헤더 기여 | `client.addHeaderButton({ id, workspaceId, button })` |

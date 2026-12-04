@@ -1073,6 +1073,7 @@ export default function contribute(client: PluginClientContext) {
 | `host` | 선택한 호스트의 `id`와 표시용 `label`. |
 | `layout` | `compact`와 `ios`, `android` 또는 `web` 플랫폼. |
 | `params` | 화면을 열 때 전달한 매개변수. 문자열 키와 값으로 구성되며 없으면 `{}`. |
+| `openScreen` | 화면의 호스트에서 이 플러그인의 화면 중 하나를 `{ screenId, params? }`로 엽니다. 알 수 없는 화면 ID는 오류를 일으킵니다. Paseo 0.19.1보다 새로운 앱이 필요합니다. [`requirements.app`](#requirements)을 설정하거나 이전 앱에서 `typeof openScreen === "function"`을 확인하세요. |
 | `navigation` | 선택적 클라이언트 탐색 기능. `openAgent({ agentId, serverId? })`와 `openWorkspace({ workspaceId, serverId? })`는 `serverId`의 대상을 열며, 생략하면 선택한 호스트에서 엽니다. `openBrowser({ url, workspaceId, serverId? })`는 Electron에서만 사용할 수 있습니다. [링크와 브라우저](#external-links-and-workspace-browsers)를 참고하세요. |
 
 `navigation?.supportsFocusHost`이 true인 경우 `focusHost: true`을 `openAgent` 또는 `openWorkspace`에 전달합니다.
@@ -1325,6 +1326,70 @@ import { Markdown } from "@getpaseo/plugin/client/ui";
 
 이 구성 요소는 페이지 패딩이나 스크롤 컨테이너를 추가하지 않습니다. 필요하면 바깥쪽 레이아웃이나
 스크롤 뷰를 사용하세요. 콘텐츠를 가져오고 로딩 또는 오류 상태를 표시하는 일은 플러그인이 담당합니다.
+
+### 에이전트 채팅
+
+탭의 헤더를 제외하고 에이전트의 대화를 탭과 같은 방식으로 화면, 패널 또는 모달에 표시하려면
+`@getpaseo/plugin/client/ui`에서 `AgentChat`을 가져오세요. 다음 화면은 왼쪽에 에이전트를 나열하고,
+오른쪽에서 단순한 메시지 입력란을 통해 선택한 에이전트와 대화합니다.
+
+```tsx
+import { AgentChat } from "@getpaseo/plugin/client/ui";
+import { useState } from "react";
+import { View } from "react-native";
+import { AgentList } from "./agent-list";
+
+export function Overseer() {
+  const [agentId, setAgentId] = useState<string | null>(null);
+  return (
+    <View style={{ flex: 1, flexDirection: "row" }}>
+      <AgentList selected={agentId} onSelect={setAgentId} />
+      {agentId ? <AgentChat agentId={agentId} composer={{ controls: "none" }} /> : null}
+    </View>
+  );
+}
+```
+
+| Prop | 기본값 | 의미 |
+| ---------- | ------------------------------ | --------------------------------------------------------------------------- |
+| `agentId` | 필수 | 표시할 에이전트. |
+| `hostId` | 플러그인 설치본의 호스트 | 에이전트가 실행되는 호스트. |
+| `composer` | 에이전트 탭의 작성기 | `false`는 작성기 없이 대화를 표시하고, 객체는 작성기를 구성합니다. |
+| `testID` | 없음 | 채팅 루트의 테스트 식별자. |
+
+`composer`는 다음 항목을 받습니다.
+
+| 필드 | 값 | 의미 |
+| ------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `controls` | `"all"`(기본값) 또는 `"none"` | `"all"`은 에이전트 탭의 작성기입니다. `"none"`은 텍스트 입력란과 Send만 남기며, 모델·모드·사고 제어, 파일 첨부(버튼, 붙여넣기, 드롭), 음성, 자동 완성, 사용량 미터를 제공하지 않습니다. |
+| `placeholder` | 문자열 | 텍스트 입력란의 자리 표시자를 교체합니다. |
+
+대화는 호스트 자체의 대화입니다. 플러그인과 다른 플러그인이 기여한 [타임라인 항목](#timeline-items), 사용자가 위로 스크롤할 때 불러오는 이전 기록, 스트리밍, 권한, 되감기, 로딩·오류·보관 상태를 포함합니다. 구성 요소는 부모를 가득 채우고 헤더를 추가하지 않으며, 작성기는 하단에 있다가 화면 키보드 위로 이동합니다. 컴팩트 레이아웃에서는 예제의 목록과 채팅이 교대로 나타나도록 전체 화면을 할당하세요.
+
+에이전트 탭과 다른 동작:
+
+- **권한과 질문.** 작성기 유무와 관계없이 사용자가 채팅에서 응답합니다.
+- **주의 필요.** 작성기가 있는 채팅은 표시되는 동안 포커스된 탭처럼 에이전트의 주의 필요 상태를 해제합니다. 작성기가 없는 채팅은 이 상태를 절대 해제하지 않으므로 미리 보기 페이지가 사용자의 주의가 필요한 에이전트를 숨기지 않습니다.
+- **키보드.** 한 화면에 채팅이 여러 개면, 사용자가 가장 나중에 누르거나 입력한 채팅이 작업공간의 포커스된 창처럼 Escape(중단)와 전송을 담당합니다.
+- **슬래시 텍스트.** `controls: "none"`에서는 사용자가 입력한 모든 내용이 `/exit`와 `/clear`를 포함해 그대로 에이전트에 전송됩니다. 탭의 작성기에서는 `/exit`가 에이전트를 보관하고 `/clear`가 에이전트를 보관한 뒤 작업공간에 새 초안을 열므로 플러그인 화면을 벗어납니다.
+- **초안.** 채팅은 에이전트 탭에 표시되는 것과 같은 에이전트 자체의 초안을 편집합니다. 사용자가 탭에서 첨부한 파일은 해당 초안에 남습니다. `controls: "none"`에서는 이 파일이 텍스트 입력란 위에 표시되고, 제거할 수 있으며, 메시지와 함께 전송됩니다.
+- **필 트랙 없음.** Tasks, Subagents, [작성기 필](#composer-pills)은 작업공간의 탭과 시트를 열므로 채팅에는 표시되지 않습니다.
+
+탭에도 열려 있거나 여러 채팅에 표시되는 에이전트를 보여 줘도 추가 작업이 발생하지 않습니다. Paseo는 에이전트당 하나의 라이브 구독을 유지합니다.
+
+이 API보다 이전 버전의 앱에는 `AgentChat`이 없으므로 export가 undefined입니다. 사용 가능 여부를 확인하고 없으면 에이전트 탭으로 대체하세요.
+
+```tsx
+{
+  typeof AgentChat === "function" ? (
+    <AgentChat agentId={agentId} composer={{ controls: "none" }} />
+  ) : (
+    <Button title="Open agent" onPress={() => navigation?.openAgent({ agentId })} />
+  );
+}
+```
+
+실행 가능한 [에이전트 채팅 예제](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-chat)는 메시지 입력란, 탭의 작성기, 작성기 없음 사이를 전환합니다.
 
 ### 모달
 
@@ -1865,21 +1930,44 @@ export default function contribute(client: PluginClientContext) {
 `addWorkspacePanel` 및 `addAgentPanel` 필드:
 
 | 필드 | 필수 | 의미 |
-| ----------- | -------- | ------------------------------------------------------------- |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `id` | 예 | 플러그인 로컬 패널 ID. |
 | `title` | 예 | 작업공간 탭 제목. |
 | `icon` | 예 | Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요. |
 | `locations` | 아니요 | `workspace`, `explorer` 또는 둘 다. 기본값은 `workspace`입니다. |
-| `Component` | 예 | 선택한 컨텍스트의 props에 맞는 React Native 구성 요소. |
+| `params` | 아니요 | 호출자가 전달한 평면 `string \| number \| undefined` 입력의 유효성을 검사하는 Zod 스키마. `addAgentPanel`의 경우 호스트가 `agentId`를 추가합니다. |
+| `identity` | 아니요 | 탭을 병합하는 키인 `(params) => string`. 같은 키의 탭은 하나를 재사용합니다. 생략하면 작업공간당(또는 `agentId`당) 탭 하나를 사용합니다. |
+| `Component` | 예 | `PluginWorkspacePanelProps<Params>` 또는 `PluginAgentPanelProps<ExtraParams>`를 받는 React Native 구성 요소. |
 
-모든 패널은 `theme`, `host`, `layout`, `navigation`, `workspaceId`, 읽기 전용 `params`,
-`revision`, `tab`이 있는 `PluginPanelProps<Params>`를 전달받습니다. 작업공간 패널은 빈
-`PluginWorkspacePanelParams`를 사용하고, 에이전트 패널은 `agentId`가 포함된
-`PluginAgentPanelParams`를 사용합니다. `revision`은 동일한 요청을 포함해 같은 탭에 params가 다시
-전송될 때마다 증가합니다.
-`tab.id`는 [작업공간 레이아웃](#workspace-layout)에서 사용하는 탭 ID입니다. Paseo 0.19.0 이상이 필요합니다.
+모든 패널은 `theme`, `host`, `layout`, `navigation`, `openScreen`, `workspaceId`, 읽기 전용 `params`,
+`revision`, `tab`이 있는 `PluginPanelProps<Params>`를 전달받습니다.
 
-`tab.setModified(boolean)`은 저장하지 않은 작업을 표시하고 닫기 전에 확인을 요청합니다. `tab.state`는
+- **`params`**는 호출자가 전달한 읽기 전용 입력과 대상 전환 힌트이며 패널의 `params` 스키마로 유효성을 검사합니다. 작업공간 패널의 기본값은 `{}`입니다. 에이전트 패널에는 스키마 필드와 함께 필수 `agentId: string`이 항상 포함됩니다. `params` 스키마가 `{}`를 거부하는 패널은 매개변수가 없는 UI 탭 실행 프로그램에 나타나지 않습니다.
+- **`identity(params)`**는 탭 병합 방식을 결정합니다. 생략하면 작업공간 패널은 작업공간당 탭 하나를 유지하고 에이전트 패널은 `agentId`당 하나를 유지합니다. 제공하면 같은 키의 탭은 하나로 병합되고 다른 키의 탭은 별도로 열립니다. `identity(params)`에서 제외한 params는 대상 전환 힌트로 작동합니다.
+- **`revision`**은 `workspaceLayout.open`이 `"reveal"` 또는 `"background"`로 같은 탭에 `params`를 전달하거나 다시 보낼 때마다 증가합니다. 동일한 요청도 포함됩니다.
+- **`tab.state`**는 패널이 소유하는 불투명한 영구 JSON으로 `workspaceLayout.open`에 전달되지 않으며, 제자리에서 이루어지는 `params` 업데이트, `revision` 증가, 앱 다시 불러오기에도 유지됩니다. `tab.id`는 [작업공간 레이아웃](#workspace-layout)의 탭 ID입니다. Paseo 0.19.0 이상이 필요합니다.
+- **`openScreen({ screenId, params })`**은 패널의 호스트에서 이 플러그인의 화면 중 하나를 엽니다. 알 수 없는 화면 ID는 오류를 일으킵니다. 패널의 `openScreen`에는 Paseo 0.19.1보다 새로운 앱이 필요합니다. [`requirements.app`](#requirements)을 설정하거나 이전 앱에서 `typeof openScreen === "function"`을 확인하세요.
+
+```tsx
+const prParams = z.object({
+  prNumber: z.number(),
+  commentId: z.string().optional(), // excluded from identity -> retargeting hint
+});
+
+client.addWorkspacePanel({
+  id: "pr",
+  title: "Pull Request",
+  icon: "GitPullRequest",
+  params: prParams,
+  identity: (p) => String(p.prNumber),
+  Component({ params, revision, tab }) {
+    // params is Readonly<{ prNumber: number; commentId?: string }>
+    return null;
+  },
+});
+```
+
+`tab.setModified(boolean)`은 저장하지 않은 작업을 표시하고 닫기 전에 확인을 요청합니다. `tab.setTitle(title)`은 패널이 마운트된 동안 해당 탭의 제목을 재정의합니다. 패널의 정적 `title`로 재설정하려면 `null` 또는 `""`를 전달하세요. 이전 앱도 지원하려면 `tab.setTitle?.(title)`을 사용하세요. `tab.state`는
 불투명한 영구 JSON이며 초기값은 `undefined`입니다. `tab.setState(value)`는 이 값을 교체합니다. 탭마다
 자체 상태를 소유합니다. Paseo는 이를 해석하지 않고 저장합니다. `useTabState(tab, schema, defaultState)`로
 검증하세요.
@@ -2015,7 +2103,7 @@ client.addCommandCenterItem({
 
 `close`와 `closePane`은 닫기 버튼과 같은 질문을 하고 같은 효과를 냅니다. 예를 들어 터미널 탭을 닫으면 터미널이 종료됩니다. 해당 ID의 탭이나 창이 없으면 `focus`, `close`, `closePane`은 아무 작업도 하지 않습니다.
 
-`target`은 `{ panelId, params? }`입니다. 기본적으로 `open`은 reveal 동작을 합니다. 같은 패널과 ID의 탭이 열려 있으면 Paseo가 현재 위치에서 포커스하고 새 `revision`과 함께 params를 다시 보냅니다. `placement`는 아직 열리지 않은 탭이 들어갈 위치만 결정합니다. 열린 탭을 옮기려면 `move`를 호출하세요.
+`target`은 `{ panelId, params? }`입니다. `params`는 `string`, 유한 `number`, `undefined` 값으로 구성된 평면 레코드여야 합니다. 패널이 등록한 Zod 스키마로 유효성을 검사하며, 잘못된 params는 `Panel "<id>" does not accept these params` 오류를 일으킵니다. 기본적으로 `open`은 reveal 동작을 합니다. 같은 패널과 `identity` 키의 탭이 열려 있으면 Paseo가 현재 위치에서 포커스하고 `params`를 제자리에서 업데이트하며 `tab.state`를 유지한 채 `revision`을 증가시킵니다. `placement`는 아직 열리지 않은 탭이 들어갈 위치만 결정합니다. 열린 탭을 옮기려면 `move`를 호출하세요.
 
 | `placement` | 탭이 들어갈 위치 |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2037,7 +2125,7 @@ client.addCommandCenterItem({
 
 ### 패널 ID
 
-패널 ID는 `<pluginId>/<panelId>`입니다. 접두사 없는 ID는 자체 패널을 뜻합니다. 읽기에서는 항상 정규화된 전체 형식을 반환합니다. 작업공간 패널은 params가 없고 에이전트 패널은 `{ agentId }`를 받습니다.
+패널 ID는 `<pluginId>/<panelId>`입니다. 접두사 없는 ID는 자체 패널을 뜻합니다. 읽기에서는 항상 정규화된 전체 형식을 반환합니다. `params` 스키마가 없으면 작업공간 패널은 `{}`를, 에이전트 패널은 `{ agentId }`를 받습니다. `params`가 있으면 패널은 스키마의 평면 필드를 받고, 에이전트 패널은 `agentId`도 함께 받습니다.
 
 Paseo 자체 패널은 `paseo` 네임스페이스를 사용합니다.
 
@@ -2158,12 +2246,13 @@ export default function contribute(client: PluginClientContext) {
 `layout` 및 선택적 `navigation` props와 다음 항목이 포함됩니다.
 
 | Prop | 타입 | 의미 |
-| ------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| ------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspaceId` | `string` | 파일 탭이 속한 작업공간. |
 | `params` | `PluginFilePanelParams` | 여는 쪽에서 전달한 읽기 전용 `path`, `lineStart?`, `lineEnd?`. |
 | `revision` | `number` | 같은 줄이더라도 params가 이 탭에 다시 전송될 때마다 증가합니다. |
 | `file` | `PluginFile` | `params.path`에서 해석된 파일 기능. 탭에 이 파일이 표시되는 동안 안정적으로 유지됩니다. |
-| `tab` | `PluginTab` | `setModified`, 불투명한 영구 `state`, `setState`. [작업공간 패널](#workspace-panels)을 참조하세요. |
+| `tab` | `PluginTab` | `setModified`, `setTitle`, 불투명한 영구 `state`, `setState`. [작업공간 패널](#workspace-panels)을 참조하세요. |
+| `openScreen` | `(input: PluginOpenScreenInput) => void` | 패널의 호스트에서 이 플러그인의 화면 중 하나를 `{ screenId, params? }`로 엽니다. 알 수 없는 화면 ID는 오류를 일으킵니다. Paseo 0.19.1보다 새로운 앱이 필요합니다. [`requirements.app`](#requirements)을 설정하거나 이전 앱에서 `typeof openScreen === "function"`을 확인하세요. |
 
 Paseo는 파일을 읽지 않고도 파일이 존재하고 크기를 알게 되면 패널을 마운트합니다. `file` 객체는
 안정적이며, stat 필드는 Paseo가 알고 있는 최신 버전을 담습니다. 렌더링할 때 이 필드를 읽으세요. 필드가
@@ -2682,7 +2771,74 @@ export default function contribute(client: PluginClientContext) {
 
 ## 작성기 필
 
-`client.addComposerPill({ id, workspaceId, agentId, button })`은 같은 [버튼 설명자](#button-descriptor)를 사용하며 같은 등록을 반환합니다. 특정 에이전트의 작성기 트랙에서 Tasks 및 Subagents 옆을 대상으로 합니다. 작성기 필은 항상 아이콘과 `label`을 표시하며, `label`을 생략하면 `title`을 표시합니다. 메뉴와 팝오버는 모든 레이아웃에서 위쪽 갈매기표를 추가합니다. 해당 표면이 필 위에서 열리기 때문입니다. 동작에는 갈매기표가 없으므로 탭하면 실행되는 필과 무언가를 여는 필을 구분할 수 있습니다. 필이 있든 없든 트랙은 작성기 위의 공간을 유지하므로 필을 추가하거나 제거해도 대화 기록이 움직이지 않습니다.
+작성기 위의 트랙은 Tasks와 Subagents 옆에 필을 표시하고 필이 있든 없든 공간을 유지합니다. 따라서 필을 추가하거나 제거해도 대화 기록이 움직이지 않습니다.
+
+### 선언형 작성기 필 {#declarative-composer-pills}
+
+`client.addComposerPillItem({ id, title, Component })`은 플러그인 호스트에서 표시되는 각 에이전트 탭에 `Component`를 마운트하고 정리 함수를 반환합니다. 필이 반응형 플러그인 상태나 에이전트별 쿼리에서 파생되고 에이전트마다 미리 등록할 필요가 없을 때 사용하세요.
+
+`Component`는 `PluginComposerPillItemProps`를 받습니다.
+
+| 필드 | 의미 |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `theme`, `host`, `layout` | `PluginScreenProps`와 동일. |
+| `workspaceId`, `agentId` | 탭의 작업공간 및 에이전트 ID. |
+| `openScreen(input)` | 이 플러그인의 화면 중 하나를 `{ screenId, params? }`로 엽니다. 알 수 없는 화면 ID는 오류를 일으킵니다. |
+| `openPopover(Content)` | 넓은 레이아웃에서는 누른 필 위에 고정하고, 컴팩트 레이아웃에서는 하단 시트로 `Content`를 엽니다. |
+
+`Content`는 `PluginPopoverProps`(`theme`, `host`, `layout`, `close()`, `openScreen(input)`)를 받습니다. 화면을 열면 팝오버가 닫힙니다.
+
+`@getpaseo/plugin/client/ui`에서 `ComposerPill`을 렌더링하거나, 표시할 것이 없으면 `null`을 반환하세요. `null`을 반환하면 트랙에 빈칸이 남지 않습니다. 항목이 예외를 던지면 아무것도 렌더링하지 않고 나머지 트랙은 계속 작동합니다.
+
+| Prop | 의미 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icon` | 필수. 모든 [아이콘](#icons) 형식을 사용할 수 있고 필의 글리프 크기로 그려집니다. |
+| `label` | 필수. 필 안에 표시할 텍스트. |
+| `title` | 선택 사항. 툴팁과 접근성 레이블이며 기본값은 `label`입니다. |
+| `disabled` | 선택 사항. `true`이면 누르지 못하게 합니다. |
+| `onPress` | 필수. `() => void \| Promise<void>`. 반환한 프로미스가 대기 중이면 필에 스피너를 표시하고 반복해서 누르지 못하게 하며, reject되면 토스트를 표시합니다. |
+
+```tsx
+import type {
+  PluginClientContext,
+  PluginComposerPillItemProps,
+  PluginPopoverProps,
+} from "@getpaseo/plugin/client";
+import { ComposerPill } from "@getpaseo/plugin/client/ui";
+import { Text, View } from "react-native";
+
+function ReviewSummary({ theme }: PluginPopoverProps) {
+  return (
+    <View>
+      <Text style={{ color: theme.colors.foreground }}>2 checks passing</Text>
+    </View>
+  );
+}
+
+function ReviewPill({ workspaceId, agentId, openPopover }: PluginComposerPillItemProps) {
+  if (!workspaceId || !agentId) return null;
+  return (
+    <ComposerPill
+      icon="Scan"
+      label="Review"
+      title="Open review summary"
+      onPress={() => openPopover(ReviewSummary)}
+    />
+  );
+}
+
+export default function contribute(client: PluginClientContext) {
+  return client.addComposerPillItem({
+    id: "review",
+    title: "Review summary",
+    Component: ReviewPill,
+  });
+}
+```
+
+### 명령형 작성기 필 {#imperative-composer-pills}
+
+`client.addComposerPill({ id, workspaceId, agentId, button })`은 [버튼 설명자](#button-descriptor)를 사용하며 `{ update, remove }`를 반환합니다. 특정 에이전트의 작성기 트랙에서 Tasks 및 Subagents 옆을 대상으로 합니다. 작성기 필은 항상 아이콘과 `label`을 표시하며, `label`을 생략하면 `title`을 표시합니다. 메뉴와 팝오버는 모든 레이아웃에서 위쪽 갈매기표를 추가합니다. 해당 표면이 필 위에서 열리기 때문입니다. 동작에는 갈매기표가 없으므로 탭하면 실행되는 필과 무언가를 여는 필을 구분할 수 있습니다.
 
 ```tsx
 const pill = client.addComposerPill({
@@ -2757,7 +2913,7 @@ type PluginButtonBehavior =
 
 ### 메뉴 항목
 
-메뉴에는 항목과 구분선이 들어갑니다. ID는 소문자, 숫자, 하이픈을 사용하고 문자로 시작하며 해당 메뉴 안에서 고유해야 합니다.
+메뉴에는 항목과 구분선이 들어갑니다. 항목 ID는 `"D42"`나 UUID처럼 비어 있지 않고 앞뒤 공백이 없는 문자열이면 되며, 해당 메뉴 안에서 고유해야 합니다.
 
 ```tsx
 const behavior: PluginButtonBehavior = {
@@ -2800,11 +2956,11 @@ const behavior: PluginButtonBehavior = {
 
 ### 업데이트와 수명 주기
 
-각 등록은 하나의 플러그인 설치본, 배치, 작업공간, 필의 경우 에이전트에 속합니다. `id`는 해당 대상 안에서 플러그인 로컬 값이며 메뉴 ID와 같은 형식을 사용합니다. 같은 ID를 서로 다른 대상이나 배치에서 사용할 수 있습니다. 같은 대상에 중복 등록하면 오류가 발생합니다.
+각 등록은 하나의 플러그인 설치본, 배치, 작업공간, 필의 경우 에이전트에 속합니다. `id`는 해당 대상 안에서 플러그인 로컬 값이며, 영문 소문자로 시작하고 소문자, 숫자, 하이픈을 사용합니다. 같은 ID를 서로 다른 대상이나 배치에서 사용할 수 있습니다. 같은 대상에 중복 등록하면 오류가 발생합니다.
 
 `update(patch: Partial<PluginButton>)`는 설명자를 제자리에서 변경해 ID와 순서를 유지합니다. `behavior`를 변경할 때는 완전한 새 동작 객체를 제공하세요. 유효하지 않은 업데이트는 기존 버튼을 변경하지 않고 오류를 발생시킵니다. 자체 모델 또는 클라이언트 API를 구독하고 `update`를 호출해 반응형 변경을 게시하세요. 원래 설명자를 변경해도 UI는 업데이트되지 않습니다.
 
-버튼을 숨기거나 비활성화하면 표면이 닫힙니다. 동작을 업데이트해도 표면이 닫힙니다. 숨겨도 등록은 유지되므로 다시 표시하면 원래 위치로 돌아갑니다. 이미 진행 중인 작업은 취소하지 않습니다.
+버튼을 숨기거나 비활성화하면 표면이 닫힙니다. 동작을 업데이트해도 표면이 닫히지만, 이미 열린 팝오버를 `kind: "popover"`와 같은 `Content` 구성 요소 참조로 업데이트하는 경우는 예외입니다. 숨겨도 등록은 유지되므로 다시 표시하면 원래 위치로 돌아갑니다. 이미 진행 중인 작업은 취소하지 않습니다.
 
 `remove()`는 멱등성을 갖습니다. 제거 후 업데이트는 아무 동작도 하지 않습니다. Paseo는 플러그인 설치본이 폐기될 때([호스트와 수명 주기](#hosts-and-lifecycle) 참고) 남아 있는 버튼을 제거합니다. 구독, 타이머, 기타 리소스의 정리 함수는 클라이언트 진입점에서 반환하세요.
 

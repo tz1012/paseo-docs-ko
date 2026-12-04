@@ -426,6 +426,8 @@ PASEO_LISTEN=127.0.0.1:6799 PASEO_RELAY_ENABLED=false paseo daemon run --home ~/
 
 로컬 전용 `start`, `daemon run`, `config`, `onboard`, `set-password`는 명시적인 `--host`를 거부하고 `PASEO_HOST`를 무시합니다. 엔드포인트 작업은 TCP, Unix 소켓, Windows 파이프, SSH, 페어링 제안 전송을 계속 지원합니다. 컨테이너를 제어하는 호스트 측 CLI에는 `--host` 또는 `PASEO_HOST`가 필요합니다.
 
+릴레이 페어링 연결은 초기 핸드셰이크에 최대 90초를 허용합니다.
+
 ## 허브
 
 ```bash
