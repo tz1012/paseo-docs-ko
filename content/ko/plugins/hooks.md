@@ -3,7 +3,7 @@ title: Plugin hooks
 description: Register hooks to change requests or observe agent and workspace operations.
 nav: Hooks
 order: 49
-category: Plugins
+category: Reference
 ---
 
 # 플러그인 훅
@@ -319,7 +319,7 @@ server.addHook("command.run.before", async ({ request }) => ({
 | `modeId`, `thinkingOptionId`     | 공급자별 선택 항목                                                         |
 | `title`, `systemPrompt`          | 에이전트 구성                                                              |
 | `providerOptions`                | 속도와 자동 수락 선택을 포함한 공급자 옵션                                 |
-| `mcpServers`, `toolPolicy`       | MCP 구성과 정확한 도구 사전 승인                                           |
+| `mcpServers`, `toolPolicy`       | MCP 구성과 [도구 정책](/docs/sdk/reference#tool-policy)                    |
 | `cwd`                            | 변경할 수 없음                                                             |
 
 ### 저장된 구성 변경하기
@@ -393,6 +393,12 @@ server.addHook("agent.open.before", async ({ request }, { paseo }) => {
   "background": false,
   "labels": { "notes/enabled": "true" },
   "metadata": { "linear.issue": { "id": "ENG-123" } },
+  "capabilities": {
+    "tools": true,
+    "disabledTools": [],
+    "appendSystemPrompt": true,
+    "mcpServers": true
+  },
   "tools": [],
   "mcpServers": {},
   "reason": "resume",
@@ -408,6 +414,7 @@ server.addHook("agent.open.before", async ({ request }, { paseo }) => {
 | `background`  | [백그라운드 에이전트](#background-agents)이면 읽기 전용 `true`. 생성 시 고정됨                                                                                |
 | `labels`      | 읽기 전용 문자열 맵. 생성 시에는 생성 레이블, 재개 시에는 저장된 레이블                                                                                       |
 | `metadata`    | 읽기 전용 JSON 맵. 에이전트에 저장된 [메타데이터](#metadata)                                                                                                  |
+| `capabilities` | 읽기 전용 `PluginSessionOpenCapabilities`(`tools`, `disabledTools`, `appendSystemPrompt`, `mcpServers`). 반환값에서 생략하면 변경되지 않습니다. `purpose: "history"`에서는 `tools`, `appendSystemPrompt`, `mcpServers`가 `false`입니다. ACP 공급자에서는 에이전트가 연결된 후 HTTP MCP 지원 여부가 확정됩니다. 플러그인 공급자에서 `appendSystemPrompt`는 플러그인이 적용하는지 여부가 아니라 Paseo가 `config.systemPrompt`를 전달함을 나타냅니다. |
 | `tools`       | 이 플러그인 로컬의 편집 가능한 `AgentToolDefinition[]`. [에이전트에 도구 연결하기](#attach-tools-to-agents) 참고                                              |
 | `mcpServers`  | 이 플러그인 로컬의 편집 가능한 실행 전용 서버 맵. [MCP 서버 주입하기](#inject-mcp-servers) 참고                                                                |
 | `reason`      | `create`, `resume`, `refresh`, `import`                                                                                                                        |
@@ -579,6 +586,7 @@ interface AgentToolResult {
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | `agent`           | `id`, `workspaceId`, `provider`, `cwd`, `title`을 포함한 `PluginHookAgent` 형태의 호출 에이전트       |
 | `paseo`           | 이 데몬에 연결된 SDK                                                                                |
+| `notifications`   | 사용자 알림을 보내는 `PluginNotifications` 핸들(`notifications.send(...)`)                          |
 | `signal`          | 이 도구 호출의 중단 신호. 파일 작업이나 외부 요청에 전달                                            |
 
 `execute`는 플러그인 프로세스에서 실행됩니다. 클로저와 원본 Zod 스키마는 그곳에 남고 도구
@@ -697,6 +705,8 @@ Turn ends: "out of credits"
 ## agent.permission.before
 
 권한 또는 질문이 대기 상태가 되면 발생합니다. `{ agent, request }`를 받으며 `request`는 `AgentPermissionRequest`입니다. SDK를 통해 답변을 보내세요.
+
+플러그인이 이 훅을 등록한 동안에는 짧은 유예 기간(약 20초)이 지난 뒤에만 에이전트의 부모에게 요청이 전달됩니다. 플러그인이 그 안에 응답하면 부모에게 오래된 알림이 전달되지 않습니다.
 
 ### 권한 요청에 응답하기
 

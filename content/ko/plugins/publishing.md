@@ -3,7 +3,7 @@ title: Publish a plugin
 description: Prepare, publish and submit a Paseo plugin to the reviewed registry.
 nav: Publishing
 order: 45
-category: Plugins
+category: Getting started
 ---
 
 # 플러그인 게시하기
@@ -52,24 +52,49 @@ category: Plugins
 
 ### 다른 언어
 
-목록은 영어와 중국어 간체로 표시됩니다. 영어는 필수이며 번역은 선택 사항입니다. 언어 태그를 키로
-사용해 번역된 `name`과 `description`을 `paseo-plugin.json`에 추가하세요.
+목록은 영어와 중국어 간체로 표시됩니다. 영어는 필수이며 번역은 선택 사항입니다. Paseo에서
+**설정 → 언어 → 영어**를 선택한 상태로 기본 `media` 스크린샷을 캡처하세요. 번역된 `name`,
+`description`, `media` 항목은 언어 태그를 키로 하여 `paseo-plugin.json`의 `translations`에 넣습니다.
+
+변경 전(영어 기본값만 있음):
 
 ```json
 {
   "id": "review-tools",
   "name": "Review tools",
   "description": "Reviews changes before merge",
+  "media": ["assets/screenshot-en.png"]
+}
+```
+
+변경 후(영어 기본값과 현지화된 중국어 간체 텍스트 및 스크린샷):
+
+```json
+{
+  "id": "review-tools",
+  "name": "Review tools",
+  "description": "Reviews changes before merge",
+  "media": ["assets/screenshot-en.png"],
   "translations": {
-    "zh-CN": { "name": "审查工具", "description": "在合并前审查改动" }
+    "zh-CN": {
+      "name": "审查工具",
+      "description": "在合并前审查改动",
+      "media": ["assets/screenshot-zh-CN.png"]
+    }
   }
 }
 ```
 
-각 필드는 선택 사항이며 빠진 필드에는 영어 텍스트가 표시됩니다. 레지스트리는 플러그인을 게시할 때
-`translations`를 검사합니다. 키는 `en`이 아닌 정규 언어 태그여야 하며, 각 값에는 비어 있지 않은
-문자열로 `name` 또는 `description`만 설정할 수 있습니다. Paseo 자체는 `translations`를 읽지
-않으므로, 여기에 오류가 있으면 설치가 아니라 게시가 실패합니다.
+각 필드는 선택 사항입니다. 영어 방문자에게는 항상 기본 필드가 표시됩니다. 다른 로케일에서는 각
+필드가 정확한 언어 태그, 기본 언어 태그, 영어 기본값 순으로 확인됩니다. 명시적인 빈 `media` 목록
+(`[]`)은 대체를 중지하고 영어 기본 `media`를 사용합니다. `translations.<locale>.media`에 동영상만
+있으면 카드와 링크 미리보기에는 기본 `media`의 첫 번째 이미지가 사용됩니다.
+
+레지스트리는 플러그인을 게시할 때 `translations`를 검사합니다. 키는 `en`이 아닌 정규 언어 태그여야
+합니다. 각 항목에는 `name`, `description`, `media`만 설정할 수 있습니다. `name`과 `description`은
+비어 있지 않은 문자열이어야 하고, `media`에는 최상위 `media`와 같은 자산 경로 및 URL 규칙이
+적용됩니다. Paseo 자체는 `translations`를 읽지 않으므로, 여기에 오류가 있으면 설치가 아니라 게시가
+실패합니다.
 
 소개 문서를 번역하려면 `OVERVIEW.md` 옆에 `OVERVIEW.zh-CN.md`처럼 언어 이름을 붙인 완전한 사본을
 게시하세요. 스캐폴드의 `files` 목록에는 이미 `OVERVIEW.*.md`가 포함되어 있습니다. 레지스트리는
@@ -83,8 +108,10 @@ category: Plugins
 ## 아이콘과 스크린샷
 
 테마, 패널 및 그 밖의 시각적 플러그인 인터페이스에는 현재 인터페이스를 보여주는 이미지가 하나 이상
-필요합니다. 샘플 데이터를 사용하고 비공개 세부정보는 숨기세요. 아이콘만으로는 이 요건을 충족하지
-않으며, 자체 시각적 인터페이스가 없는 플러그인에는 스크린샷이 필요하지 않습니다.
+필요합니다. 샘플 데이터를 사용하고 비공개 세부정보는 숨기세요. **설정 → 언어 → 영어**에서 기본
+`media` 스크린샷을 캡처하고, [다른 언어](#other-languages)에 설명된 대로 현지화된 스크린샷을
+`translations.<locale>.media`에 넣으세요. 아이콘만으로는 이 요건을 충족하지 않습니다. 자체 시각적
+인터페이스가 없는 플러그인에는 스크린샷이 필요하지 않습니다.
 
 게시하기 전에 `paseo-plugin.json`에 로컬 이미지를 선언하세요.
 

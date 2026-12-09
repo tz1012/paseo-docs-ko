@@ -3,7 +3,7 @@ title: Providers with the SDK
 description: Select a provider and model, discover available configurations, and configure an agent session.
 nav: Providers
 order: 54
-category: TypeScript SDK
+category: Guides
 ---
 
 # SDK를 사용하는 공급자
@@ -44,7 +44,7 @@ const agent = await client.agents.create({
 | `options` | 샌드박스 및 권한 규칙과 같은 공급자 기본 설정. |
 | `systemPrompt` | 추가 시스템 또는 개발자 지침.                   |
 | `mcpServers` | 세션 범위 MCP 서버.                                    |
-| `toolPolicy` | MCP 도구에 대한 정확한 사전 승인 규칙.                         |
+| `toolPolicy` | [도구 정책](/docs/sdk/reference#tool-policy).                |
 
 [공급자 옵션](/docs/sdk/provider-options)에는 허용되는 샌드박스 및 권한 설정이 나열되어 있습니다.
 

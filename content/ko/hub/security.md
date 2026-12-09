@@ -3,7 +3,7 @@ title: Hub security
 description: Security boundaries, untrusted input, scoped tools, and provider-native controls in Paseo Hub.
 nav: Security
 order: 82
-category: Hub
+category: Operations
 ---
 
 # 허브 보안
@@ -20,7 +20,7 @@ external event → Hub → daemon → agent process → cwd, filesystem, network
 
 데몬을 등록해도 Hub가 에이전트를 실행할 수 없습니다. Hub 자동화가 속한 머신에만 `hub.execute`을 부여하세요.
 
-`hub.execute`을 사용하면 Hub에서 에이전트를 생성 및 계속하고, 에이전트의 상태와 타임라인을 검사하고, 모델, 사고 및 공급자 권한 모드를 구성하고, 해당 데몬에서 작업 영역을 보관하거나 복원할 수 있습니다. 공급자 모드는 대화형 승인 메시지를 무시할 수 있습니다. 권한은 Hub에서 생성된 작업 영역을 기존 작업 영역에서 분리하는 대신 데몬 전체에 적용됩니다.
+`hub.execute`을 사용하면 Hub에서 에이전트를 생성 및 계속하고, 에이전트의 상태와 타임라인을 검사하고, 모델, 사고 및 공급자 권한 모드를 구성하고, 해당 데몬에서 작업 영역을 보관하거나 보관 해제할 수 있습니다. 공급자 모드는 대화형 승인 메시지를 무시할 수 있습니다. 권한은 Hub에서 생성된 작업 영역을 기존 작업 영역에서 분리하는 대신 데몬 전체에 적용됩니다.
 
 데몬 관리, 터미널 제어, 자격 증명 권한 관리에는 별도의 권한이 필요합니다. `paseo hub permissions revoke hub.execute`을 사용하여 언제든지 머신에서 `hub.execute`을 취소할 수 있습니다.
 

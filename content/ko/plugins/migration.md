@@ -2,8 +2,8 @@
 title: Migrate a plugin to runtime entries
 description: Mechanical migration from a mixed plugin entry to explicit client and server entries.
 nav: Migration
-order: 48
-category: Plugins
+order: 50
+category: Reference
 ---
 
 # 플러그인을 런타임 진입점으로 마이그레이션하기
@@ -80,6 +80,7 @@ my-plugin/
 | 기존 루트 진입점의 `plugin.addWorkspacePanel(panel)`                                       | `index.client.tsx`의 `client.addWorkspacePanel(panel)`                                    |
 | `context: "agent"`가 있는 에이전트 패널                                                  | `index.client.tsx`의 `client.addAgentPanel(panel)`; `context` 생략                        |
 | 기존 루트 진입점의 `plugin.addCommandCenterItem(item)`                                     | `index.client.tsx`의 `client.addCommandCenterItem(item)`                                  |
+| 새 키보드 단축키 기여                                                                     | `index.client.tsx`의 `client.addAction(action)` 및 `client.addKeybinding(binding)`; [작업 및 키보드 단축키](reference#actions) 참조 |
 | 기존 루트 진입점의 `plugin.addClientSlashCommand(command)`                                 | `index.client.tsx`의 `client.addSlashCommand(command)`                                    |
 | 기존 루트 진입점의 `plugin.addClientSide(fn)`                                              | 래퍼를 삭제하고 `fn`의 본문을 기본 클라이언트 진입점 함수로 옮기세요        |
 | 기존 클라이언트 콜백 안의 `client.addComposerPill(pill)`                                 | `index.client.tsx` 또는 가져온 `client/` 함수 안의 `client.addComposerPill(pill)` |
@@ -92,6 +93,7 @@ my-plugin/
 | 기존 루트 진입점의 `plugin.addTheme(theme)`                                                | `index.client.tsx`의 `client.addTheme(theme)`                                             |
 | 기존 루트 진입점의 `plugin.addTimelineTransformer(transformer)`                            | `index.client.tsx`의 `client.addTimelineTransformer(transformer)`                         |
 | 기존 루트 진입점의 `plugin.addTimelineRenderer(renderer)`                                  | `index.client.tsx`의 `client.addTimelineRenderer(renderer)`                               |
+| 새 채팅 바닥글 항목 기여                                                                  | `index.client.tsx`의 `client.addChatFooterItem({ id, Component })`; [채팅 바닥글 항목](reference#chat-footer-items) 참조 |
 | 공유 파일의 `import { defineRpc, defineAttachmentSource } from "@getpaseo/plugin/server"` | `import { defineRpc, defineAttachmentSource } from "@getpaseo/plugin"`                     |
 | `ZodOutput<typeof contract.input>` 핸들러 매개변수 유형                                    | `@getpaseo/plugin`의 `RpcInput<typeof contract>`, 반환 유형에는 `RpcOutput` 사용          |
 

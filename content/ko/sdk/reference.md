@@ -3,7 +3,7 @@ title: SDK API reference
 description: Public configuration, methods, handles, results, defaults, and lifecycle behavior for @getpaseo/client.
 nav: API reference
 order: 58
-category: TypeScript SDK
+category: Reference
 ---
 
 # SDK API 참조
@@ -77,7 +77,29 @@ Relay E2EE 클라이언트는 `e2ee.enabled` 및 `e2ee.daemonPublicKeyB64`을 �
 | `options` | JSON 객체 | 엄격하게 검증된 공급자 기본 설정입니다. [공급자 옵션](/docs/sdk/provider-options)을 참조하세요. |
 | `systemPrompt` | `string` | 추가 시스템 또는 개발자 지침.                                                      |
 | `mcpServers` | MCP 서버 맵 | 세션 범위 MCP 서버.                                                                       |
-| `toolPolicy` | MCP 도구 정책 | MCP 도구에 대한 정확한 사전 승인 규칙.                                                            |
+| `toolPolicy` | 도구 정책 | 묻지 않고 권한 요청에 응답합니다. [도구 정책](#tool-policy)을 참조하세요.                      |
+
+### 도구 정책
+
+```ts
+toolPolicy: {
+  preapproved: [
+    { kind: "mcp", server: "github", tool: "get_issue" },
+    { kind: "tool", name: "Bash" },
+  ],
+  unmatched: "deny",
+}
+```
+
+| 필드          | 의미                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `preapproved` | 승인할 요청. `mcp`는 서버와 도구 이름을 지정하고, `tool`은 공급자 자체의 도구 이름입니다.    |
+| `unmatched`   | `"ask"`(기본값)는 사람을 기다립니다. `"deny"`는 다른 모든 도구와 질문을 거부합니다.        |
+| `denyMessage` | 거부될 때 에이전트에게 전달되는 내용입니다.                                                  |
+
+이 정책은 모든 공급자에서 `modeId`와 `options` 위에 적용됩니다. 공급자가 묻는 항목에만 응답합니다. 공급자가 자체적으로 허용하거나 차단하는 도구는 정책에 도달하지 않습니다. 아무도 지켜보지 않는 에이전트에는 `unmatched: "deny"`를 사용하세요. 그런 에이전트의 하위 에이전트도 승인을 상속하지 않고 거부합니다.
+
+`tool` 이름은 공급자마다 다릅니다(Claude Code의 `Bash`, OpenCode의 `shell`). MCP 도구와 일치하지 않습니다.
 
 ### 에이전트 핸들
 

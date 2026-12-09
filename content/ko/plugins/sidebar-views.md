@@ -3,7 +3,7 @@ title: Build a sidebar view
 description: Replace the content of Paseo's sidebar with your own React Native view.
 nav: Sidebar views
 order: 47
-category: Plugins
+category: Guides
 ---
 
 # 사이드바 보기 만들기

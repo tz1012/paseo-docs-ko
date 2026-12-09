@@ -2,8 +2,8 @@
 title: Trigger YAML reference
 description: Complete field reference for Hub self-contained trigger documents in .paseo/triggers/*.yml.
 nav: Trigger YAML reference
-order: 74
-category: Hub
+order: 72
+category: Configuration
 ---
 
 # YAML 참조 트리거

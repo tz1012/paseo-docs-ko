@@ -1,9 +1,9 @@
 ---
 title: Plugin reference
 description: Local plugin files, client and server runtimes, platform limits, contributions, RPCs, lifecycle, hosts, and CLI commands.
-nav: Reference
-order: 50
-category: Plugins
+nav: API reference
+order: 48
+category: Reference
 ---
 
 # 플러그인 참조
@@ -18,11 +18,11 @@ category: Plugins
 - 사이드바 목록을 대체하는 [사이드바 보기](/docs/plugins/sidebar-views)와 작업공간 행의 [배지](#workspace-row-badge-items)
 - 작업공간 탭으로 열리는 작업공간 및 에이전트 패널과 해당 탭의 [레이아웃](#workspace-layout)
 - 일치하는 파일을 보거나 편집하는 [파일 패널](#file-panels)
-- Command Center의 전역, 작업공간 및 에이전트 작업
+- Command Center의 전역, 작업공간 및 에이전트 작업과 [키보드 단축키](#actions)
 - 메시지 작성기의 슬래시 명령, [제어 항목](#composer-items), 필, 검색 가능한 외부 리소스
 - 작업공간 헤더의 [버튼](#header-buttons)과 새 작업공간 화면의 [필드](#new-workspace-items)
 - Settings → Appearance의 [설정 화면](#settings-screens), 밝은 테마와 어두운 테마
-- 변환하거나 데몬에서 푸시하는 에이전트 타임라인 행
+- 변환하거나 데몬에서 푸시하는 에이전트 타임라인 행과 스크롤되는 채팅 하단의 [채팅 바닥글 항목](#chat-footer-items)
 - 데스크톱, 웹, 모바일 클라이언트에 전달되며 탭했을 때 열 대상을 직접 지정할 수 있는 [알림](#notifications)
 - 데몬 옆에서 실행되는 스키마 검증 RPC 핸들러 및 이벤트 스트림
 - 작업공간, 작업 트리 및 에이전트 작업을 변경하거나 관찰하는 [훅](/docs/plugins/hooks)
@@ -66,7 +66,10 @@ my-plugin/
   shared/greeting.ts
   package.json
   tsconfig.json
+  .gitignore
 ```
+
+플러그인이 데몬에서만 실행된다면 `--server-only`를 전달해 `index.client.tsx`, `client/`, `shared/`, React 의존성을 생략하세요.
 
 필수 루트 매니페스트는 `paseo-plugin.json`입니다.
 
@@ -83,16 +86,18 @@ my-plugin/
 | `id` | 예 | 기본 설치 ID입니다. |
 | `name` | 아니요 | 레지스트리, 웹사이트, **설정 → 플러그인**의 해당 행 및 설정 헤더에 표시되는 비어 있지 않은 이름입니다. 생략하면 Paseo가 ID를 표시합니다. |
 | `icon` | 아니요 | 플러그인 패키지 안의 PNG를 가리키는 상대 경로입니다. |
-| `media` | 아니요 | 패키지 안의 이미지 또는 동영상 경로나 HTTPS URL의 배열입니다. 빈 배열도 유효합니다. |
+| `media` | 아니요 | 패키지 안의 기본(영어) 이미지 또는 동영상 경로나 HTTPS URL의 배열입니다. 영어(**설정 → 언어 → 영어**)로 스크린샷을 캡처하세요. 빈 배열도 유효합니다. |
 | `description` | 아니요 | **설정 → 플러그인**에서 플러그인 이름 아래에 표시되는 비어 있지 않은 요약입니다. |
-| `translations` | 아니요 | 레지스트리가 읽고 Paseo는 무시하는 다른 언어의 목록 텍스트입니다. [다른 언어](/docs/plugins/publishing#other-languages)를 참조하세요. |
+| `translations` | 아니요 | 다른 언어로 현지화된 `name`, `description`, `media`입니다. 레지스트리가 읽고 Paseo는 무시합니다. [다른 언어](/docs/plugins/publishing#other-languages)를 참조하세요. |
 | `requirements` | 아니요 | 아래에서 설명하는 지원 Paseo 버전입니다. |
 | `build` | 아니요 | CLI 참조에서 설명하는 준비 명령입니다. |
 
 경로는 `paseo-plugin.json`을 기준으로 하며 정방향 슬래시를 사용하고 `..` 세그먼트를 포함할 수 없습니다.
 런타임 매니페스트에서 `media`는 선택 사항이지만, 시각적 플러그인을 레지스트리에 등록하려면 인터페이스
-이미지가 필요합니다. 허용되는 형식과 등록 요건은
-[아이콘과 스크린샷](/docs/plugins/publishing#icons-and-screenshots)을 확인하세요. Paseo는 로컬 자산을
+이미지가 필요합니다. 기본 `media`는 영어(**설정 → 언어 → 영어**)로 캡처하고 현지화된 스크린샷은
+`translations.<locale>.media`에 넣으세요. 허용 형식, 변경 전후 예제, 등록 규칙은
+[아이콘과 스크린샷](/docs/plugins/publishing#icons-and-screenshots)과
+[다른 언어](/docs/plugins/publishing#other-languages)를 확인하세요. Paseo는 로컬 자산을
 열거나 URL을 가져오지 않고 참조를 검증합니다.
 
 알 수 없는 최상위 필드는 무시됩니다. 알려진 필드는 계속 검증되며, `requirements` 안의 알 수 없는 키는
@@ -369,15 +374,17 @@ export async function openDocumentation() {
 
 | 플랫폼 | 외부 링크 | `navigation.openBrowser` |
 | ------------- | ---------------------------------- | ------------------------------------------------ |
-| Electron | 시스템 브라우저 | 사용 가능. 로컬 작업공간 브라우저 탭을 생성함 |
-| 브라우저 웹 | `noopener,noreferrer`를 적용한 새 탭 | `undefined` |
-| iOS / Android | OS URL 처리기 | `undefined` |
+| Electron | HTTP(S)는 시스템 브라우저, 사용자 정의 앱 스킴은 동의 프롬프트 | 사용 가능. 로컬 작업공간 브라우저 탭을 생성함 |
+| 브라우저 웹 | `noopener,noreferrer`를 적용한 새 탭, 사용자 정의 스킴은 브라우저가 처리 | `undefined` |
+| iOS / Android | HTTP(S)는 OS URL 처리기, 사용자 정의 앱 스킴은 동의 시트 | `undefined` |
+
+탐색 가능한 `paseo://` 링크(예: `paseo://h/<serverId>/agent/<agentId>`)는 모든 플랫폼에서 OS로 나가지 않고 Paseo 내부를 탐색합니다.
 
 #### ExternalLink props
 
 | 속성 | 필수 | 동작 / 기본값 |
 | ------------------------------- | -------- | ------------------------------------------------------ |
-| `href: string` | 예 | 절대 HTTP(S) 대상 |
+| `href: string` | 예 | 대상 URL(HTTP(S), 사용자 정의 앱 스킴 또는 탐색 가능한 `paseo://` 링크) |
 | `children: ReactNode` | 예 | 링크 텍스트 또는 인라인 React Native 콘텐츠 |
 | `accessibilityLabel: string` | 아니요 | 콘텐츠에서 파생한 접근성 이름을 재정의함 |
 | `testID: string` | 아니요 | 테스트 식별자. 기본값은 설정되지 않음 |
@@ -428,7 +435,7 @@ openBrowser({ url, workspaceId: remoteWorkspaceId, serverId: remoteServerId });
 
 | 조건 | 결과 |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| 외부 URL 형식이 잘못되었거나 HTTP(S)가 아닌 스킴을 사용함 | 무시함. `openExternalUrl`은 아무것도 열지 않고 resolve됨 |
+| 외부 URL 형식이 잘못되었거나 차단된 스킴을 사용하거나 사용자가 동의를 취소함 | 무시함. `openExternalUrl`은 아무것도 열지 않고 resolve됨 |
 | OS 열기 기능이 실패함 | `openExternalUrl`이 reject됨. `ExternalLink`는 `onError`를 호출하거나 오류를 기록함 |
 | 브라우저가 새 외부 탭을 차단함 | 성공한 `noopener` 열기와 구분할 수 없음 |
 | 인앱 브라우저 URL 형식이 잘못되었거나 HTTP(S)가 아닌 스킴을 사용함 | 탭을 만들기 전에 `Only absolute HTTP(S) URLs are supported.` 오류를 발생시킴 |
@@ -474,6 +481,8 @@ ACP 세션. 이전 SDK 버전 또는 구성된 서버에 대한 빈 목록 대�
 `context.previous`는 모든 변환기를 거친 뒤 Paseo가 마지막으로 표시한 호출입니다. 이전 SDK 버전에서는
 둘 다 없으며, 호출의 첫 업데이트에는 `previous`가 없습니다. 표준 도구 카드는
 [ACP 에이전트 적응](/docs/plugins/providers#adapt-an-acp-agent)을 참조하세요.
+
+MCP 호출에서 `toolCall.mcp`는 `{ server, tool }`이며, Paseo는 이를 타임라인 행과 권한 요청에 복사합니다. 호출의 `name`이 `mcp__server__tool`, `mcp_server_tool` 또는 `context.mcpServerNames`에 있는 서버의 `server.tool`이면 Paseo가 값을 채웁니다. 에이전트가 MCP 호출 이름을 다른 방식으로 지정한다면 `@getpaseo/plugin/server/acp`의 `parseMcpToolName(name, serverNames)`을 사용해 이 세 가지 표기에 대한 `toolCall`의 `mcp`를 설정하세요. 서버를 추측해야 한다면 `mcp`를 설정하지 마세요. ACP 없이 만든 공급자는 자체 `tool_call` 항목과 권한 요청에 `mcp`를 설정합니다.
 
 `config(state, context)`을 사용하여 Paseo가 표시하는 구성 스냅샷을 반환합니다.
 Paseo는 초기, 알림 및 커밋된 구성 스냅샷에 대해 이 동기 후크를 호출합니다.
@@ -700,6 +709,8 @@ Claude는 Bedrock, Vertex 및 외부 `ANTHROPIC_BASE_URL` 세션을 제외합니
 토글에 사용할 하나의 유효 선택을 계산합니다. 처음 편집하면 해당 기본값의 스냅샷이 만들어지며,
 명시적으로 비운 선택은 빈 상태로 유지됩니다.
 
+크레딧이나 지출처럼 사용자가 살펴볼 수 있는 모든 숫자는 세부정보가 아니라 잔액으로 보고하세요. 사용자는 창과 같은 방식으로 소스 및 잔액 ID를 키로 하여 잔액을 사이드바에 고정할 수 있습니다. 세부정보는 텍스트이며 고정할 수 없습니다. 잔액에는 창과 마찬가지로 `"cr"` 같은 `shortLabel`을 지정하세요. 달러 금액처럼 단위 자체가 이름을 나타내면 `""`를 사용합니다.
+
 CLI의 토큰 교체가 반영되도록 `fetch()`에서 선택된 저장소를 다시 읽으세요. 특정 계정을 검색했다면 입력값에 해당 ID를 전달하고 사용량을 반환하기 전에 일치하는지 확인하세요. 저장소가 사라지거나 로그인이 다른 계정으로 바뀌면 예외를 발생시키세요. 다음 검색에서 카드가 업데이트됩니다. 새로 고침 토큰을 교환하거나 자격 증명 저장소에 쓰는 작업은 CLI만 수행해야 합니다.
 
 기존 로그인이 할당량을 제공할 수 없는 이유는 `unavailable(problem)`으로 설명하세요. 문제 인자가 필수이며 인자가 없는 형식은 없습니다. `expiresAt`은 ISO 타임스탬프입니다. 거부된 로그인에는 업스트림 HTTP 상태가 포함됩니다. `refreshedBy`는 `claude`, `codex`, `opencode`, `omp`, `pi` 같은 CLI 이름입니다. 해결 안내 문장은 Paseo가 제공합니다. 이 필드에 지침이나 사용자 대상 문장을 넣지 마세요. `no_quota`의 `detail`은 그대로 표시됩니다.
@@ -741,7 +752,7 @@ export default function contribute(server: PluginServerContext) {
 
 내장 Claude 검색은 macOS 키체인 로그인을 우선하며, 키체인이 비어 있을 때만 Claude Code 자격 증명 파일을 사용합니다. `CLAUDE_CONFIG_DIR`은 해당 파일의 디렉터리를 선택합니다. 새 토큰은 OAuth 프로필의 계정 및 조직 ID를 사용하고, 만료되거나 거부된 프로필은 위치 식별자 해시를 사용합니다. Codex는 Codex CLI, OpenCode, Pi, OMP 순으로 우선하며 저장된 메타데이터 또는 JWT 클레임의 ChatGPT 계정 ID로 그룹화합니다. Pi와 OMP 로그인은 만료된 뒤에도 검색할 수 있습니다. OMP에는 `node:sqlite`가 필요합니다.
 
-`usage.list_reports`는 요청한 에이전트의 계정을 검색합니다. 호스트 전체 요청은 기본값을 검색하고 Paseo가 이미 사용량을 조회한 에이전트를 다시 확인합니다. 보고서 ID를 지정한 요청은 기존 검색 입력값을 사용해 알려진 보고서를 가져옵니다. 보고서는 5분 동안 캐시됩니다. 캐시를 우회하려면 `forceRefresh`를 설정하세요. 항목에는 `id`, `account.label`, `fetchedAt`이 포함됩니다. 실패한 계정에는 선택적인 `loginErrors` 항목도 포함되며, 각 항목에는 `harness`와 각 로그인의 실패한 `report`가 들어갑니다. 클라이언트는 `server_info.features.usageSources`를 기준으로 이 기능을 활성화합니다. 이전 `provider.usage.list` RPC는 0.10 클라이언트를 위해 같은 보고서를 매핑하고 문제를 `error` 문자열로 렌더링합니다.
+`usage.list_reports`는 요청한 에이전트의 계정을 검색합니다. 호스트 전체 요청은 기본값을 검색하고 Paseo가 이미 사용량을 조회한 에이전트를 다시 확인합니다. 보고서 ID를 지정한 요청은 기존 검색 입력값을 사용해 알려진 보고서를 가져옵니다. 보고서는 기본적으로 5분 동안 캐시되며, 자동 소스는 `cacheTtlMs`로 다른 캐시 기간을 선택할 수 있습니다. 캐시를 우회하려면 `forceRefresh`를 설정하세요. 항목에는 `id`, `account.label`, `fetchedAt`이 포함됩니다. 실패한 계정에는 선택적인 `loginErrors` 항목도 포함되며, 각 항목에는 `harness`와 각 로그인의 실패한 `report`가 들어갑니다. 클라이언트는 `server_info.features.usageSources`를 기준으로 이 기능을 활성화합니다. 이전 `provider.usage.list` RPC는 0.10 클라이언트를 위해 같은 보고서를 매핑하고 문제를 `error` 문자열로 렌더링합니다.
 
 소스 아이콘은 공급자 아이콘과 같은 규칙을 따르는 파일 경로입니다.
 
@@ -930,7 +941,7 @@ export default function contribute(client: PluginClientContext) {
 
 ## 알림 {#notifications}
 
-**Paseo 0.18이 필요합니다.** 서버 훅, RPC 핸들러 또는 백그라운드 감시자에서 `server.notifications.send()`를 호출해 사용자에게 알림을 보내세요. 사용자가 데스크톱이나 웹 클라이언트를 사용 중이면 해당 클라이언트에 알림을 표시하고, 자리를 비운 경우에는 모바일 푸시 알림을 보냅니다.
+**Paseo 0.18이 필요합니다.** 서버 훅, RPC 핸들러 또는 백그라운드 감시자에서 `server.notifications.send()`를 호출하거나, [에이전트 도구](/docs/plugins/hooks#attach-tools-to-agents)에서 `AgentToolContext`를 통해 `notifications.send()`를 호출해 사용자에게 알림을 보내세요. 사용자가 데스크톱이나 웹 클라이언트를 사용 중이면 해당 클라이언트에 알림을 표시하고, 자리를 비운 경우에는 모바일 푸시 알림을 보냅니다.
 
 ```ts
 // index.server.ts
@@ -957,23 +968,35 @@ export default function contribute(server: PluginServerContext) {
 | ------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
 | `title` | 예 | 앞뒤 공백을 제거한 뒤에도 비어 있지 않은 문자열이어야 합니다. 160자를 초과하면 160자로 자릅니다. |
 | `body` | 예 | 문자열의 앞뒤 공백을 제거합니다. 500자를 초과하면 500자로 자릅니다. |
-| `key` | 아니요 | 앞뒤 공백을 제거한 문자열로, 길이는 1~128자입니다. 60초 안에 같은 플러그인이 같은 키를 보내면 `deduplicated`를 반환합니다. |
+| `key` | 아니요 | 앞뒤 공백을 제거한 1~128자 문자열입니다. 최근 60초 안에 같은 범위에서 이미 `sent`된 키면 `deduplicated`를 반환합니다. |
 | `open` | 아니요 | 핸들러가 알림 탭을 처리하지 않을 때 열 대상을 지정합니다. ID는 최대 256자, 직렬화한 대상은 UTF-8 기준 최대 1,024바이트입니다. |
 | `data` | 아니요 | `client.onNotificationOpen`에 전달할 일반 JSON 객체입니다. 직렬화한 크기는 UTF-8 기준 최대 1,024바이트입니다. |
 
 `open`에 다음과 같이 대상을 지정하면 클라이언트 진입점 없이도 알림을 탭했을 때 해당 대상을 열 수 있습니다.
 
-- `{ type: "agent", agentId: string }`은 에이전트를 열고 포커스를 옮깁니다. 화면에 표시된 활성 클라이언트에서 이미 해당 에이전트에 포커스가 있으면 Paseo는 알림을 표시하지 않습니다.
+- `{ type: "agent", agentId: string }`은 에이전트를 열고 포커스를 옮깁니다. 사용자가 이미 해당 에이전트를 보고 있다면 Paseo는 [알림을 억제합니다](#suppressed-notifications).
 - `{ type: "workspace", workspaceId: string }`은 작업공간을 엽니다.
 - `{ type: "screen", screenId: string, params?: Record<string, string> }`은 URL 매개변수를 전달해 플러그인 화면을 엽니다.
 
+중복 제거와 속도 제한은 범위별로 적용됩니다. `agent` 대상이 있는 알림은 해당 에이전트 범위에 포함되고, 그 밖의 모든 알림은 플러그인 범위에 포함됩니다. 두 에이전트가 같은 `key`를 보낼 수 있으며 한 에이전트의 버스트는 다른 에이전트를 제한하지 않습니다. 모든 에이전트 대상 알림은 버스트 60개, 초당 1개 보충의 공통 상한도 공유합니다.
+
 `server.notifications.send()`가 반환하는 프라미스의 결과는 다음 중 하나입니다.
 
-- `{ status: "sent", notificationId: string }`은 데몬이 전송 요청을 수락했음을 나타냅니다. 사용자의 기기에서 알림을 꺼 둔 경우에도 이 결과가 나올 수 있습니다.
-- `{ status: "deduplicated" }`는 지난 60초 동안 같은 플러그인이 보낸 알림의 `key`와 일치할 때 반환됩니다.
-- `{ status: "rate_limited" }`는 플러그인이 토큰 버킷의 전송 한도를 초과하면 반환됩니다. 각 플러그인은 최대 10건을 연속 전송할 수 있으며, 토큰은 6초마다 1개씩 보충됩니다.
+- `{ status: "sent", notificationId: string }`은 데몬이 전송 요청을 수락했음을 나타냅니다. 수신을 확인하는 것은 아니며 사용자가 음소거했거나 수신할 기기가 없을 수 있습니다.
+- `{ status: "suppressed", reason: "focused" }`는 사용자가 이미 `open`의 에이전트를 보고 있을 때 반환됩니다.
+- `{ status: "deduplicated" }`는 지난 60초 동안 같은 범위에서 보낸 알림의 `key`와 일치할 때 반환됩니다.
+- `{ status: "rate_limited" }`는 범위가 토큰 버킷의 전송 한도(버스트 10개, 6초마다 1개 보충)를 초과했거나 에이전트 대상 알림이 공통 상한을 초과하면 반환됩니다.
 
 잘못된 필드가 있거나 `title`이 비어 있거나 `open` 또는 `data`가 UTF-8 기준 1,024바이트를 초과하면 반환된 프라미스가 거부됩니다. 사용자는 **설정 → 알림**에서 모든 플러그인의 알림을 끄거나 개별 플러그인의 알림을 끌 수 있습니다.
+
+### 억제된 알림 {#suppressed-notifications}
+
+Paseo는 `open.type`이 `"agent"`이고 데스크톱 또는 웹 앱이 다음 조건을 모두 충족할 때만 알림을 억제합니다.
+
+- 앱이 표시되고 해당 에이전트에 포커스되어 있습니다.
+- 사용자가 최근 3분 안에 앱에서 활동했습니다.
+
+iOS와 Android 앱은 여기에 포함되지 않습니다. 억제된 알림은 시스템 알림이나 푸시를 보내지 않습니다. 속도 제한에는 포함되지만 `key`는 소비하지 않으므로 사용자가 다른 곳을 본 뒤 같은 전송을 전달할 수 있습니다. Paseo는 자동으로 재시도하지 않습니다.
 
 ### 클라이언트에서 알림 탭 처리하기
 
@@ -1002,7 +1025,7 @@ export default function contribute(client: PluginClientContext) {
 
 ## 수명 주기 훅
 
-`server.addHook(name, handler)`로 비동기 핸들러를 등록하세요. 이름, payload, 순서, 오류 및 전체 예제는 [훅](/docs/plugins/hooks)을 참고하세요.
+`server.addHook(name, handler)`로 비동기 핸들러를 등록하세요. `agent.open.before`는 읽기 전용 `request.capabilities`(`tools`, `disabledTools`, `appendSystemPrompt`, `mcpServers`)를 전달하므로 플러그인은 도구나 지침을 연결하기 전에 실제 전달 기능을 확인할 수 있습니다. `defineAgentTool` 핸들러는 `{ agent, paseo, notifications, signal }`(`AgentToolContext`)를 받습니다. 이름, payload, 순서, 오류 및 전체 예제는 [훅](/docs/plugins/hooks)을 참고하세요.
 
 ## 사이드바 보기
 
@@ -1112,6 +1135,8 @@ Paseo는 경로, 헤더, 닫기 작업, 호스트 선택기, 오류 경계, 쿼�
 
 `Content`는 `theme`, `host`, `layout`, `close()`, `openScreen(input)`을 받습니다. 화면을 열면 팝오버가 닫힙니다.
 
+팝오버는 호스트 스크롤 래퍼나 바깥쪽 패딩이 없는 제한된 원시 캔버스를 구성 요소에 제공합니다(넓은 레이아웃에서 `minWidth: 280`, `maxWidth: 420`, `maxHeight: 440`, 컴팩트 레이아웃에서 호스트 하단 안전 영역을 제외한 화면 높이 80% 상한의 하단 시트). 패딩을 직접 제공하고, 스크롤 가능한 본문은 `@getpaseo/plugin/client/ui`의 `<ScrollView>` 또는 `<FlatList>`로 감싸세요(예: `<View style={{ flex: 1, minHeight: 0 }}><Header /><ScrollView style={{ flex: 1 }}>...</ScrollView><Footer /></View>`). 그러면 하나의 레이아웃이 데스크톱 팝오버와 모바일 하단 시트에서 동일하게 작동합니다.
+
 `@getpaseo/plugin/client/ui`의 사이드바 키트로 항목을 렌더링하세요.
 
 | 구성 요소 | props 및 동작 |
@@ -1128,7 +1153,7 @@ import { Pressable, Text } from "react-native";
 
 function SyncDetails({ theme, close, openScreen }: PluginPopoverProps) {
   return (
-    <Pressable onPress={() => openScreen({ screenId: "sync" })}>
+    <Pressable style={{ padding: 12 }} onPress={() => openScreen({ screenId: "sync" })}>
       <Text style={{ color: theme.colors.foreground }}>Open sync history</Text>
     </Pressable>
   );
@@ -1231,7 +1256,7 @@ function hideAlerts() {
 | `tone`               | `"muted"`(기본값), `"success"`, `"warning"`, `"danger"` 또는 `"info"`입니다.        |
 | `accessibilityLabel` | 기본값은 `label`, 그다음은 항목의 `title`입니다.                              |
 
-이 행은 배지 주위에 구분선을 추가하지 않으며 `null`을 반환하면 빈 간격도 남지 않습니다. 원하는 만큼
+이 행은 자체 항목처럼 배지 간격을 배치하며 `null`을 반환하면 빈 간격도 남지 않습니다. 원하는 만큼
 많은 배지를 렌더링하세요. 모든 행이 이 구성 요소를 렌더링하므로 작업공간마다 가져오지 말고 하나의 쿼리를 행 간에 공유하세요. 플러그인의 React Query 클라이언트는 호스트에 있는 플러그인의 모든 구성 요소가 공유합니다.
 
 ```tsx
@@ -1425,9 +1450,9 @@ export function Overseer() {
 React Native 스크롤러가 Paseo의 제스처와 충돌하는 곳에서는 `@getpaseo/plugin/client/ui`의 `ScrollView`와 `FlatList`를 가져오세요. React Native props와 ref를 받습니다.
 
 - **표면에 관계없이 모든 가로 스크롤러**: 탭, 칩, 넓은 표, 코드가 해당합니다. `horizontal`을 사용하면 목록에서 시작한 좌우 스와이프로 목록을 스크롤합니다. 휴대폰에서는 측면 패널을 열거나 닫지 않고, 시트에서는 시트를 끌지 않습니다. `react-native`의 가로 스크롤러는 iOS와 Android에서 스와이프를 패널에 빼앗길 수 있습니다.
-- **모달 안의 모든 스크롤러.** 좁은 레이아웃의 시트에서는 아래 설명과 같이 목록이 시트의 드래그 동작을 공유합니다.
+- **모달 또는 팝오버 안의 모든 스크롤러.** 좁은 레이아웃의 시트에서는 아래 설명과 같이 목록이 시트의 드래그 동작을 공유합니다. 팝오버에는 호스트 스크롤 래퍼가 없으므로 스크롤 가능한 팝오버 본문은 `<ScrollView>` 또는 `<FlatList>`로 감싸세요(`<View style={{ flex: 1, minHeight: 0 }}>` 컨테이너 안에서 `style={{ flex: 1 }}`). 데스크톱 팝오버에서는 일반 스크롤러로, 컴팩트 하단 시트에서는 시트 동작을 인식하는 스크롤러로 렌더링됩니다.
 
-모달 밖의 세로 스크롤러는 어느 쪽에서 가져와도 동일하게 동작합니다. 하단 시트나 제스처 라이브러리를 직접 가져오지 마세요.
+모달 또는 팝오버 밖의 세로 스크롤러는 어느 쪽에서 가져와도 동일하게 동작합니다. 하단 시트나 제스처 라이브러리를 직접 가져오지 마세요.
 
 세로 스크롤 소유자는 기본 모달 본문 또는 `scrollable={false}`로 설정한 자체 목록 중 하나만 사용하세요. 기본 스크롤 본문 안에 고정 높이 세로 목록을 중첩하면 Android에서 시트와 제스처를 두고 충돌할 수 있습니다. 가로 스크롤은 호스트의 세로 본문과 함께 사용할 수 있습니다.
 
@@ -1586,6 +1611,79 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 | `color`    | `string` | 아니요 | 아이콘 색상 및 SVG `currentColor`. 플러그인 테마 토큰을 사용하세요. |
 
 알 수 없는 공급자는 Paseo의 표준 공급자 대체 아이콘을 렌더링합니다.
+
+## 채팅 바닥글 항목 {#chat-footer-items}
+
+`client.addChatFooterItem({ id, Component })`는 플러그인 호스트의 대화형 스크롤 채팅마다 하단에 에이전트별 구성 요소를 등록하고 정리 함수를 반환합니다. 작성기 위에 고정하지 않고 대화와 함께 스크롤되는 실시간 에이전트별 상태, 후속 프롬프트 또는 작업 카드에 사용하세요.
+
+`Component`는 `PluginChatFooterItemProps`를 받습니다.
+
+| 필드                      | 의미                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| `theme`, `host`, `layout` | `PluginScreenProps`와 동일합니다.                                               |
+| `agentId`                 | 대화의 에이전트 ID입니다.                                                       |
+| `openScreen(input)`       | 이 플러그인의 화면을 `{ screenId, params? }`로 엽니다. 알 수 없는 ID는 오류를 일으킵니다. |
+
+호스트는 가로 패딩이나 카드 장식을 강제하지 않고 채팅 열 너비의 제한된 원시 캔버스를 각 항목에 제공합니다. 간격과 스타일을 직접 지정하거나 표시할 내용이 없을 때 `null`을 반환하세요(`null`을 반환하면 빈 채팅 프롬프트가 유지됩니다).
+
+플러그인 바닥글 항목은 Paseo의 턴 상태 행, 대기 중인 권한 카드, 작성기 하단 여유 공간보다 앞에 등록 순서대로 렌더링되므로 Paseo 자체 승인이 작성기에 가장 가깝게 유지됩니다. 각 항목은 자체 오류 경계에서 렌더링되며 한 항목의 오류가 다른 플러그인이나 대화 내용을 깨뜨리지 않습니다. 대화형 에이전트 탭, 시트, `<AgentChat />` 임베드는 바닥글 항목을 렌더링하지만 읽기 전용 하위 에이전트 보기에서는 생략합니다.
+
+구성 요소 안에서 `useAgent(agentId, selector)` 또는 플러그인 RPC와 구독으로 반응형 상태를 읽으세요. 이 API보다 이전 앱에는 `addChatFooterItem`이 없으므로 호출 전에 `if (!client.addChatFooterItem) return () => {};`를 확인하거나 이전 정리 함수를 반환하세요. `addChatFooterItem`은 `PluginClientContext`에서 필수이므로 `else` 분기가 TypeScript에서 `never`로 좁혀집니다. 따라서 `typeof client.addChatFooterItem === "function"`과 `else` 분기를 함께 사용하지 마세요.
+
+```tsx
+import {
+  useAgent,
+  type PluginChatFooterItemProps,
+  type PluginClientContext,
+  type PluginScreenProps,
+} from "@getpaseo/plugin/client";
+import { Pressable, Text, View } from "react-native";
+
+function DetailsScreen({ theme, params }: PluginScreenProps) {
+  return (
+    <View style={{ flex: 1, padding: 24, backgroundColor: theme.colors.surface0 }}>
+      <Text style={{ color: theme.colors.foreground }}>Agent {params.agentId ?? "unknown"}</Text>
+    </View>
+  );
+}
+
+function AgentFooter({ agentId, theme, openScreen }: PluginChatFooterItemProps) {
+  const status = useAgent(agentId, (agent) => agent.status);
+  if (status !== "running") return null;
+
+  return (
+    <View
+      style={{
+        marginTop: 8,
+        padding: 12,
+        borderRadius: 8,
+        backgroundColor: theme.colors.surface1,
+      }}
+    >
+      <Pressable onPress={() => openScreen({ screenId: "details", params: { agentId } })}>
+        <Text style={{ color: theme.colors.foreground }}>Agent is running. View details</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export default function contribute(client: PluginClientContext) {
+  const stopScreen = client.addScreen({
+    id: "details",
+    title: "Agent details",
+    Component: DetailsScreen,
+  });
+  if (!client.addChatFooterItem) return stopScreen;
+  const stopFooter = client.addChatFooterItem({
+    id: "run-status",
+    Component: AgentFooter,
+  });
+  return () => {
+    stopFooter();
+    stopScreen();
+  };
+}
+```
 
 ## 타임라인 항목
 
@@ -1935,6 +2033,7 @@ export default function contribute(client: PluginClientContext) {
 | `title` | 예 | 작업공간 탭 제목. |
 | `icon` | 예 | Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요. |
 | `locations` | 아니요 | `workspace`, `explorer` 또는 둘 다. 기본값은 `workspace`입니다. |
+| `minWidth` | 아니요 | 데스크톱 Explorer에 표시될 때의 양의 유한 최소 너비(px). 모바일 오버레이에서는 무시되며 기본 작업공간이 360px 이상을 유지하도록 제한됩니다. |
 | `params` | 아니요 | 호출자가 전달한 평면 `string \| number \| undefined` 입력의 유효성을 검사하는 Zod 스키마. `addAgentPanel`의 경우 호스트가 `agentId`를 추가합니다. |
 | `identity` | 아니요 | 탭을 병합하는 키인 `(params) => string`. 같은 키의 탭은 하나를 재사용합니다. 생략하면 작업공간당(또는 `agentId`당) 탭 하나를 사용합니다. |
 | `Component` | 예 | `PluginWorkspacePanelProps<Params>` 또는 `PluginAgentPanelProps<ExtraParams>`를 받는 React Native 구성 요소. |
@@ -1982,6 +2081,8 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 `useTabState`는 `@getpaseo/plugin/client`에서, `z`는 `zod`에서 가져오세요. setter는 전체 JSON 값을
 교체합니다. 상태는 탭 복원과 앱 다시 불러오기를 거쳐서도 유지됩니다.
 
+`tab.state` 값이 바뀌면 `tab`은 새 객체가 되므로 `tab.state`를 읽는 구성 요소는 값을 변경하는 쓰기 뒤에 다시 렌더링됩니다. 현재 원시 상태와 같은 값을 쓰면 다시 렌더링되지 않습니다. `tab.setModified`, `tab.setTitle`, `tab.setState`는 절대 바뀌지 않으므로 구조 분해(`const { setTitle } = tab`)하고 effect 의존성에 나열해도 상태 쓰기 때 effect가 다시 실행되지 않습니다.
+
 통합 props, `addAgentPanel`, `useTabState`에는 Paseo 0.13.0 이상이 필요합니다.
 
 **더 이상 권장되지 않으며 2027-04-23 이후 제거:** 0.12 패널의 `context`와 평면 `agentId` props,
@@ -2006,7 +2107,7 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 | `kind` | `"directory" \| "local_checkout" \| "checkout" \| "worktree"` |
 | `name` | `string` |
 | `title` | `string \| null` |
-| `status` | `"needs_input" \| "failed" \| "running" \| "attention" \| "done"` |
+| `status` | `"needs_input" \| "failed" \| "running" \| "waiting" \| "attention" \| "done"` |
 | `statusEnteredAt` | ISO 타임스탬프 또는 `null` |
 | `archivingAt` | ISO 타임스탬프 또는 `null` |
 | `diffStat` | `{ additions: number; deletions: number } \| null` |
@@ -2234,6 +2335,7 @@ export default function contribute(client: PluginClientContext) {
 | `title` | 예 | 선택기, 다음으로 열기 메뉴 및 설정 → 채팅 및 패널 → 파일에 표시되는 비어 있지 않은 레이블. |
 | `icon` | 예 | Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요. |
 | `files` | 예 | `{ extensions: readonly string[]; filenames?: readonly string[] }`. |
+| `minWidth` | 아니요 | 데스크톱 Explorer에 표시될 때의 양의 유한 최소 너비(px). 모바일 오버레이에서는 무시되며 기본 작업공간이 360px 이상을 유지하도록 제한됩니다. |
 | `Component` | 예 | `PluginFilePanelProps`를 전달받는 구성 요소. |
 
 확장자에는 앞쪽 점이 없으며 대소문자를 구분하지 않고 일치합니다. 파일 이름은 대소문자를 포함한 정확한
@@ -2388,6 +2490,42 @@ WebView를 사용합니다. Android의 PDF처럼 플랫폼에서 문서를 인�
 - [PDF 패널](https://github.com/getpaseo/paseo/tree/main/plugin-examples/pdf-panel): `Loading` 및 `DocumentFrame`과 함께 사용하는 `useFileUrl`.
 - [Markdown 패널](https://github.com/getpaseo/paseo/tree/main/plugin-examples/markdown-panel): 한 번 읽고 `writeText`로 저장하며 충돌을 해결하는 번들 CodeMirror 편집기와 네이티브의 읽기 전용 텍스트.
 
+## HtmlFrame {#htmlframe}
+
+모든 플랫폼에서 에이전트가 작성했거나 타사가 제공한 HTML을 격리된 프레임에서 실행하려면 `@getpaseo/plugin/client/ui`에서 `HtmlFrame`을 가져오세요. 파일 패널뿐 아니라 모든 표면에서 사용할 수 있습니다.
+
+```tsx
+import { HtmlFrame, type HtmlFrameHandle } from "@getpaseo/plugin/client/ui";
+
+const ref = useRef<HtmlFrameHandle>(null);
+<HtmlFrame
+  ref={ref}
+  html={html}
+  csp={{ resourceDomains: ["https://cdn.jsdelivr.net/npm/"] }}
+  onMessage={(message) => console.log(message)}
+/>;
+```
+
+| Prop                  | 의미                                                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `html`                | 문서 또는 프래그먼트. Paseo가 doctype, 정책, viewport, 부트스트랩 스크립트를 앞에 추가합니다.                                              |
+| `csp.resourceDomains` | 스크립트, 스타일, 이미지, 글꼴, 미디어의 출처: `https://host[:port][/path/]`, 선택적 선행 `*.`.                                           |
+| `csp.connectDomains`  | fetch, XHR, WebSocket, EventSource의 출처: `https://…` 또는 `wss://…`. 기본값은 없음입니다.                                                |
+| `autoHeight`          | px 단위 `{ min, max }`(기본값 `{ min: 80, max: 1400 }`) 또는 `height`를 사용하는 `false`. `100vh` 레이아웃에는 `fill` 또는 고정 `height`를 사용합니다. |
+| `height`, `fill`      | 고정 높이(`autoHeight`가 생략되거나 `false`일 때, 또는 `autoHeight`의 시작 높이) 또는 부모 채우기(`flex: 1`).                              |
+| `scrollEnabled`       | 프레임 안에서 스크롤합니다. 자동 크기 조정 시 기본적으로 꺼지고 콘텐츠가 `max`를 넘으면 켜지며, 그 밖에는 기본적으로 켜집니다.             |
+| `active`              | `false`이면 웹과 네이티브에서 프레임을 언마운트하고 마지막 높이의 자리표시자를 유지합니다.                                                |
+| `onContentHeight`     | 제한 적용 전 px 단위 `{ height }`를 받습니다.                                                                                             |
+| `onMessage`           | 페이지가 `window.parent.postMessage(value, "*")`로 게시한 모든 JSON 값을 받습니다.                                                       |
+| `onError`             | 판별 가능한 `HtmlFrameErrorEvent`(`type`: `"csp"`, `"script"`, `"message"`, `"navigation"`, `"load"`)와 `message`를 받습니다.    |
+| `onLoad`, `testID`    | 로드 콜백과 테스트 식별자입니다.                                                                                                          |
+
+`ref.postMessage(value)`는 `source`가 `window.parent`인 `message` 이벤트로 JSON 값을 페이지에 전달합니다. 양방향 모두 메시지당 4MB를 허용합니다. 페이지가 로드되기 전에 게시한 메시지는 로드될 때까지 보관되지만, 페이지가 리스너를 나중에 등록할 수 있으므로 페이지가 먼저 준비 상태를 알리게 하세요.
+
+페이지는 저장소, 쿠키, 팝업, 양식, 다운로드, 탐색을 사용할 수 없고 `csp` 출처 밖의 네트워크에 접근할 수 없습니다. `document.documentElement.dataset.paseoPlatform`은 `"ios"`, `"android"`, `"web"` 중 하나입니다. `https`와 `wss` 출처만 허용됩니다. 와일드카드만 있는 항목, 스킴만 있는 항목, `http`, IP 주소, 따옴표로 감싼 항목은 제거되고 `onError`에 `type: "csp"`로 보고됩니다. 웹에서는 페이지가 자체 탐색을 시작한 요청을 사전에 중지할 수 없습니다. 웹에서는 프레임을 빈 페이지로 바꾸고 대기 중인 메시지를 삭제하며 `onError`가 `type: "navigation"`을 보고합니다. 네이티브에서는 탐색을 거부합니다. 페이지가 프레임 안에서 읽을 수 있는 모든 내용은 `connectDomains`의 출처로 보낼 수 있으므로 사용자가 승인한 출처만 나열하세요.
+
+**버전 요구 사항:** `HtmlFrame`을 도입한 릴리스보다 이전 앱은 이를 내보내지 않으므로 `HtmlFrame`이 `undefined`입니다. 이전 앱에서 대체 동작을 제공하려면 `if (HtmlFrame)`을 확인하거나, 해당 릴리스가 게시된 뒤 `paseo-plugin.json`의 `requirements.app`(또는 `requirements.paseo`)을 설정하세요.
+
 ## Command Center 항목
 
 macOS에서는 **⌘K**, Windows와 Linux에서는 **Ctrl+K**로 Command Center를 연 다음 항목 제목을 검색하세요.
@@ -2423,11 +2561,12 @@ client.addCommandCenterItem({
 | 필드 | 필수 | 의미 |
 | ---------- | -------- | ---------------------------------------------- |
 | `id` | 예 | 플러그인 로컬 항목 ID. |
-| `title` | 예 | 검색 결과 제목. |
-| `icon` | 예 | Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요. |
+| `action` | 아니요 | 플러그인의 [작업](#actions) 중 하나의 ID. 행은 작업에서 제목, 아이콘, 컨텍스트를 가져오고 단축키를 표시합니다. |
+| `title` | `action`이 없을 때 | 검색 결과 제목. |
+| `icon` | `action`이 없을 때 | Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요. |
 | `keywords` | 아니요 | 추가 Command Center 검색어. |
-| `context` | 예 | `global`, `workspace` 또는 `agent`. |
-| `onSelect` | 예 | 해당 컨텍스트의 클라이언트 측 콜백. |
+| `context` | `action`이 없을 때 | `global`, `workspace` 또는 `agent`. |
+| `onSelect` | `action`이 없을 때 | 해당 컨텍스트의 클라이언트 측 콜백. |
 
 전역 항목은 설치본의 선택된 호스트에 표시됩니다. 작업공간 항목은 해당 호스트에 캐시된 활성 작업공간이 있을 때만 표시됩니다. 에이전트 항목은 포커스된 작업공간 탭이 에이전트이거나 에이전트 컨텍스트의 플러그인 패널이고, 그 캐시된 레코드가 해당 작업공간에 속할 때만 표시됩니다. 컨텍스트가 없으면 이를 찾기 위해 플러그인을 호출하지 않고 항목을 제거합니다.
 
@@ -2446,6 +2585,129 @@ client.addCommandCenterItem({
 알 수 없는 화면 및 패널 ID는 사용자에게 보이는 오류로 실패합니다. 일반 작업공간, 에이전트, 공급자, 데몬 설정 작업에는 `paseo`를 사용하세요. 플러그인별 파일 시스템, 자격 증명, 공급자 또는 데몬 로컬 작업에는 `rpc`를 사용하세요.
 
 **더 이상 권장되지 않으며 2027-05-01 이후 제거:** 명령 컨텍스트와 `client`의 `openPanel(id, options?)`은 계속 작동합니다. [마이그레이션 가이드](/docs/plugins/migration#openpanel-in-v018)에 나온 대로 [작업공간 레이아웃](#workspace-layout)을 통해 패널을 여세요.
+
+## 작업과 키보드 단축키 {#actions}
+
+작업은 사용자가 키보드나 Command Center에서 실행할 수 있는 기능입니다. `addAction`으로 추가하고 `addKeybinding`으로 키를 지정하며 마운트된 구성 요소에서 `useActionHandler`로 처리하세요. 설정 → 단축키는 플러그인 이름 아래에 플러그인 작업을 나열하며 사용자는 그곳에서 키를 변경할 수 있습니다. Paseo 0.19.2보다 새로운 앱이 필요합니다. [`requirements.app`](#requirements)을 `>0.19.2`로 설정하세요.
+
+```tsx
+import {
+  type PluginClientContext,
+  useActionHandler,
+  useActionScope,
+} from "@getpaseo/plugin/client";
+import { Shortcut } from "@getpaseo/plugin/client/ui";
+
+export default function contribute(client: PluginClientContext) {
+  client.addAction({
+    id: "open",
+    title: "Open Inbox",
+    icon: "Inbox",
+    context: "global",
+    run: ({ openScreen }) => openScreen({ screenId: "inbox" }),
+  });
+  client.addAction({ id: "decision.next", title: "Next decision", context: "global" });
+  client.addAction({ id: "decision.submit", title: "Submit decision", context: "global" });
+
+  client.addKeybinding({ action: "open", combo: "Mod+Shift+I" });
+  client.addKeybinding({ action: "decision.next", combo: "J", when: { scope: "list" } });
+  client.addKeybinding({
+    action: "decision.submit",
+    combo: "Mod+Enter",
+    when: { scope: "decision" },
+  });
+
+  client.addCommandCenterItem({ id: "open-inbox", action: "open", keywords: ["decisions"] });
+  return () => {};
+}
+
+function DecisionPanel() {
+  const [submitted, setSubmitted] = useState(false);
+  useActionScope("decision");
+  useActionHandler("decision.submit", () => setSubmitted(true), { enabled: !submitted });
+  return (
+    <Pressable onPress={() => setSubmitted(true)}>
+      <Text>Submit decision</Text>
+      <Shortcut action="decision.submit" />
+    </Pressable>
+  );
+}
+
+function DecisionList({ decisions, active }: { decisions: string[]; active: boolean }) {
+  const [index, setIndex] = useState(0);
+  const list = useActionScope("list", { active });
+  useActionHandler("decision.next", () => setIndex((current) => (current + 1) % decisions.length), {
+    scope: list,
+  });
+  return <Text>{decisions[index]}</Text>;
+}
+```
+
+[단축키 예제](https://github.com/getpaseo/paseo/tree/main/plugin-examples/shortcuts)에는 두 개의 목록과 검색 필드가 있는 화면, 자체 목록이 있는 팝오버, 두 창에서 열리는 패널이 포함되어 있습니다.
+
+### 작업 추가
+
+`addAction` 필드:
+
+| 필드      | 필수 | 의미                                                                                                                                                   |
+| --------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`      | 예   | `open` 또는 `decision.next`처럼 소문자 단어를 점으로 연결한 플러그인 로컬 ID. 버전이 바뀌어도 유지하세요.                                              |
+| `title`   | 예   | 설정 → 단축키와 Command Center 행에 표시되는 작업 이름. [런타임 번역](#runtime-translations)을 받습니다.                                               |
+| `icon`    | 아니요 | Command Center 행에 표시되는 Lucide 이름, `{ svg }` 또는 구성 요소. [아이콘](#icons)을 참조하세요.                                                     |
+| `context` | 예   | `global`, `workspace` 또는 `agent`. [Command Center 항목](#command-center-items)처럼 `run`이 받는 명령 컨텍스트를 결정합니다.                           |
+| `run`     | 아니요 | 사용자가 작업을 실행했지만 마운트된 핸들러가 처리하지 않을 때 실행됩니다. `run`이 없으면 핸들러가 마운트되어 있을 때만 작업이 동작합니다.              |
+
+전역 작업은 플러그인의 한 설치본에서 실행됩니다. Paseo는 활성 호스트의 설치본을 사용합니다. 해당 호스트에 플러그인이 없으면 사용자가 마지막으로 플러그인을 사용한 호스트를 사용하고, 그다음 첫 번째 온라인 호스트를 사용합니다. 작업공간 또는 에이전트 작업은 활성 호스트에서만, 해당 호스트에 활성 작업공간이나 포커스된 에이전트가 있을 때만 실행됩니다.
+
+두 호스트에 설치된 플러그인은 설정 → 단축키에 각 작업을 한 번만 표시합니다. 한 호스트가 오프라인이 되면 다른 호스트에서 작업이 실행됩니다.
+
+### 키 바인딩
+
+`addKeybinding` 필드:
+
+| 필드         | 필수 | 의미                                                                                                                                                                  |
+| ------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`     | 예   | 이 플러그인이 추가한 작업의 ID.                                                                                                                                       |
+| `combo`      | 예   | `Mod+Shift+I`, `J`, 또는 G 다음 I를 뜻하는 `G I` 같은 키. `Mod`는 macOS에서 Cmd, Windows와 Linux에서 Ctrl입니다.                                                       |
+| `id`         | 아니요 | 설정이 사용자 키를 저장하는 ID. 작업의 첫 바인딩은 기본적으로 작업 ID를 사용합니다. 같은 작업의 두 번째 바인딩은 자체 ID를 전달해야 합니다. 버전 간에 유지하세요.     |
+| `when.scope` | 아니요 | 마운트된 구성 요소에서 이 범위가 활성인 동안에만 키가 작동합니다. [작업 처리](#handle-an-action)를 참조하세요.                                                        |
+
+수정 키는 `Mod`, `Cmd`, `Ctrl`, `Alt`, `Shift`이며 `+`로 키와 연결합니다. `Mod`, `Cmd`, `Ctrl`, `Alt`가 없는 조합은 사용자가 텍스트 필드나 터미널에 입력 중이거나 Command Center가 열려 있을 때 아무 작업도 하지 않습니다. 대신 해당 문자가 입력됩니다.
+
+### 작업 처리
+
+`@getpaseo/plugin/client`에서 `useActionScope`와 `useActionHandler`를 가져오세요.
+
+`useActionScope(name, { active })`는 구성 요소가 마운트되어 있고 `active`가 `true`인 동안 범위를 활성화합니다. `active`의 기본값은 `true`입니다. `useActionHandler`에 전달할 핸들을 반환합니다.
+
+`useActionHandler(action, handler, { enabled, scope })`는 구성 요소가 작업을 처리하게 합니다.
+
+- `handler`는 `{ action }`을 받습니다. 아무것도 반환하지 않거나 Promise를 반환하면 작업을 처리합니다.
+- `{ handled: false }`를 동기적으로 반환하면 다음 핸들러와 그다음 `run`에 작업을 넘깁니다.
+- `enabled: false`는 다음 핸들러에 작업을 넘깁니다.
+- `scope`는 핸들러를 `useActionScope`의 범위에 연결하므로 해당 범위가 활성일 때만 실행됩니다. 생략하면 핸들러는 구성 요소가 속한 화면, 패널 또는 팝오버에 속합니다. 핸들러를 끄려면 `null`을 전달하세요.
+
+화면, 패널 또는 팝오버의 범위와 핸들러는 다음 경우에만 활성입니다.
+
+- 화면은 열린 경로일 때
+- 패널은 해당 창에 포커스가 있을 때
+- 팝오버는 열려 있을 때
+
+사이드바 항목과 보기, 설정 화면, 작성기 필, 타임라인 항목은 화면, 패널 또는 팝오버가 아니므로 Paseo는 이들에 범위를 활성화하지 않습니다. 화면, 패널 또는 팝오버에서 작업을 처리하거나 작업에 `run`을 지정하세요.
+
+여러 활성 핸들러가 작업을 처리할 수 있으면 가장 최근에 활성화된 범위의 핸들러가 실행됩니다. 따라서 화면 위에 열린 팝오버가 열려 있는 동안 키를 받고, 닫히면 화면이 다시 받습니다. 한 화면의 두 목록이 같은 범위 이름을 각각 활성화하면 `active`가 `true`인 목록만 키를 받습니다. 위 `DecisionList`처럼 각 목록의 범위를 핸들러의 `scope`로 전달하세요.
+
+대화상자, 메뉴 또는 Command Center가 열려 있으면 그 아래의 범위와 핸들러가 숨겨지고 작업의 `run`은 계속 실행됩니다. 구성 요소가 [Modal](#modal) 안에서 활성화한 범위는 활성 상태를 유지합니다.
+
+플러그인이 추가하지 않은 작업 ID는 렌더링할 때 오류를 일으킵니다.
+
+### 키 표시
+
+`@getpaseo/plugin/client/ui`의 `<Shortcut action="decision.submit" />`은 Paseo 자체 단축키 배지와 같은 방식으로 작업의 키를 그립니다. 사용자가 설정에서 키를 바꾸면 그 키를 표시합니다. 작업에 키가 없거나 기기에 하드웨어 키보드가 없으면 아무것도 렌더링하지 않습니다.
+
+### Command Center에서 작업 실행
+
+`addCommandCenterItem({ id, action, keywords })`은 플러그인 작업 중 하나를 실행하는 Command Center 행을 추가합니다. 행은 작업에서 제목, 아이콘, 컨텍스트를 가져오고 키를 표시합니다. `action`이 있는 항목에는 `title`, `icon`, `context`, `onSelect`가 없습니다.
 
 ## 슬래시 명령
 
@@ -2786,7 +3048,7 @@ export default function contribute(client: PluginClientContext) {
 | `openScreen(input)` | 이 플러그인의 화면 중 하나를 `{ screenId, params? }`로 엽니다. 알 수 없는 화면 ID는 오류를 일으킵니다. |
 | `openPopover(Content)` | 넓은 레이아웃에서는 누른 필 위에 고정하고, 컴팩트 레이아웃에서는 하단 시트로 `Content`를 엽니다. |
 
-`Content`는 `PluginPopoverProps`(`theme`, `host`, `layout`, `close()`, `openScreen(input)`)를 받습니다. 화면을 열면 팝오버가 닫힙니다.
+`Content`는 `PluginComposerPillPopoverProps`를 받습니다. 이는 `PluginPopoverProps`(`theme`, `host`, `layout`, `close()`, `openScreen(input)`)에 필의 `workspaceId`와 `agentId`를 더한 타입입니다. `ComponentType<PluginPopoverProps>`로 지정한 구성 요소도 계속 작동하며, ID를 읽으려면 `PluginComposerPillPopoverProps`를 사용하세요. 이전 앱은 두 ID를 모두 전달하지 않으므로 `undefined`입니다. 이를 읽는 플러그인을 게시하기 전에 해당 기능이 추가된 릴리스로 앱 최솟값을 올리세요. 매니페스트에 `requirements.app`이 있으면 이를 사용하고, 없으면 `requirements.paseo`를 사용합니다([요구 사항](#requirements) 참조). 이 릴리스는 아직 지정되지 않았습니다. 화면을 열면 팝오버가 닫힙니다. 다른 플러그인 팝오버와 마찬가지로 `Content`는 호스트 스크롤 래퍼나 바깥쪽 패딩이 없는 제한된 원시 캔버스를 받습니다. 패딩을 직접 제공하고, 스크롤 가능한 본문에는 `@getpaseo/plugin/client/ui`의 `ScrollView`를 사용해 데스크톱 팝오버와 모바일 하단 시트에서 같은 레이아웃이 동작하게 하세요.
 
 `@getpaseo/plugin/client/ui`에서 `ComposerPill`을 렌더링하거나, 표시할 것이 없으면 `null`을 반환하세요. `null`을 반환하면 트랙에 빈칸이 남지 않습니다. 항목이 예외를 던지면 아무것도 렌더링하지 않고 나머지 트랙은 계속 작동합니다.
 
@@ -2802,15 +3064,17 @@ export default function contribute(client: PluginClientContext) {
 import type {
   PluginClientContext,
   PluginComposerPillItemProps,
-  PluginPopoverProps,
+  PluginComposerPillPopoverProps,
 } from "@getpaseo/plugin/client";
 import { ComposerPill } from "@getpaseo/plugin/client/ui";
 import { Text, View } from "react-native";
 
-function ReviewSummary({ theme }: PluginPopoverProps) {
+function ReviewSummary({ theme, workspaceId, agentId }: PluginComposerPillPopoverProps) {
   return (
-    <View>
-      <Text style={{ color: theme.colors.foreground }}>2 checks passing</Text>
+    <View style={{ padding: 12 }}>
+      <Text style={{ color: theme.colors.foreground }}>
+        2 checks passing for {agentId} in {workspaceId}
+      </Text>
     </View>
   );
 }
@@ -2945,7 +3209,7 @@ const behavior: PluginButtonBehavior = {
 
 `PluginButtonIconProps`에는 `theme`, `host`, `layout`, `size`, `color`, 대상 컨텍스트가 포함됩니다. 제공된 크기 안에서 React Native 아이콘이나 표시기를 렌더링하세요. Paseo는 아이콘 슬롯의 경계를 제한하고 모든 포인터 상호 작용을 소유합니다. 아이콘 구성 요소는 플러그인 훅을 사용할 수 있습니다.
 
-`PluginButtonContentProps`에는 `theme`, `host`, `layout`, 대상 컨텍스트, `close()`가 포함됩니다. 본문만 렌더링하세요. Paseo는 고정 위치, 스크롤, 패딩, 시트 표시를 소유합니다. 콘텐츠는 `usePaseo`, `useRpc`, `useWorkspace`, `useAgent`와 설치본의 React Query 캐시를 사용할 수 있습니다.
+`PluginButtonContentProps`에는 `theme`, `host`, `layout`, 대상 컨텍스트, `close()`가 포함됩니다. Paseo는 고정 위치, 경계(데스크톱에서 `minWidth: 280`, `maxWidth: 420`, `maxHeight: 440`; 컴팩트 레이아웃에서 하단 안전 영역을 제외한 최대 시트 높이 80%), 시트 표시를 소유하며 호스트 스크롤 래퍼나 바깥쪽 패딩이 없는 제한된 원시 캔버스를 제공합니다. 패딩을 직접 제공하고, 스크롤 가능한 본문은 `@getpaseo/plugin/client/ui`의 `<ScrollView>` 또는 `<FlatList>`로 감싸세요(`<View style={{ flex: 1, minHeight: 0 }}>` 안에 `Header` + `<ScrollView style={{ flex: 1 }}>` + `Footer`). 그러면 하나의 레이아웃이 데스크톱 팝오버와 모바일 하단 시트에서 동일하게 동작합니다. 콘텐츠는 `usePaseo`, `useRpc`, `useWorkspace`, `useAgent`와 설치본의 React Query 캐시를 사용할 수 있습니다.
 
 대상 컨텍스트는 다음 중 하나입니다.
 
@@ -3021,6 +3285,8 @@ function PullRequestAction({ theme }: PluginSurfaceProps) {
 반환되는 API는 프로젝트, 작업공간, 에이전트, 터미널, 공급자, 데몬 설정을 다룹니다. 메서드는 [SDK API 참조](/docs/sdk/reference)를 확인하세요. Paseo가 연결을 관리하므로 연결 수명 주기 메서드는 의도적으로 제외되어 있습니다.
 
 분류기나 요약기처럼 사용자에게 보이지 않아야 하는 도우미를 실행하려면 기존 작업공간에서 [백그라운드 에이전트](/docs/sdk/agents#run-a-helper-as-a-background-agent)로 생성하세요.
+
+활성 턴을 중단하지 않고 에이전트를 깨우거나 메시지를 보내려면 `paseo.agents.ref(agentId).send(message, { activeTurnBehavior: "queue" })`를 호출하세요. `activeTurnBehavior`가 없으면 플러그인 같은 비에이전트 호출자의 기본값은 `"interrupt"`입니다. 비에이전트 큐를 지원하지 않는 이전 호스트는 에이전트가 유휴 상태여도 `{ activeTurnBehavior: "queue" }`를 호스트 업데이트 오류로 거부합니다.
 
 ### 호스트 검색과 다른 호스트 지정
 
@@ -3182,12 +3448,12 @@ export const diffWatch = defineSubscription({
 });
 ```
 
-`index.server.ts`에서 처리하세요. 핸들러는 `paseo`와 함께 `push`와 중단 `signal`을 받습니다.
+`index.server.ts`에서 처리하세요. 핸들러는 `paseo`와 함께 `push`와 중단 `signal`을 받으며 정리 함수를 반환할 수 있습니다.
 
 ```ts
-server.handle(diffWatch, ({ cwd, from }, { push, signal }) => {
+server.handle(diffWatch, ({ cwd, from }, { push }) => {
   const watcher = watchChanges(cwd, from, (files) => void push({ type: "changes", files }));
-  signal.addEventListener("abort", () => watcher.close(), { once: true });
+  return () => watcher.close();
 });
 ```
 
@@ -3217,8 +3483,12 @@ RPC와 구독은 하나의 이름 공간을 공유합니다. 두 가지에 같�
 | --------------------------------------------- | ------------------------------------------------------------ |
 | 동기적으로 예외를 던지거나 입력이 잘못된 경우 | 구독 호출이 오류로 실패하며 이벤트는 전송되지 않습니다. |
 | 아무것도 반환하지 않는 경우 | 클라이언트가 해제할 때까지 구독이 열려 있습니다. |
-| 해결되는 promise를 반환하는 경우 | 구독이 닫힙니다. |
+| 정리 함수를 반환하는 경우 | `signal`이 중단될 때까지 구독을 열어 두고 정리 함수를 한 번 실행합니다. |
+| 정리 함수로 resolve되는 Promise를 반환하는 경우 | `signal`이 중단될 때까지 구독을 열어 두고 정리 함수를 한 번 실행합니다. 설정 중 이미 `signal`이 중단되었다면 즉시 실행합니다. |
+| `undefined`로 resolve되는 Promise를 반환하는 경우 | 구독이 닫힙니다. |
 | 거부되는 promise를 반환하는 경우 | 오류와 함께 구독이 닫힙니다. |
+
+`undefined`를 반환하는 `async` 핸들러는 resolve될 때 구독을 닫습니다. 비동기 설정을 수행하고 구독을 계속 열어 두어야 하는 핸들러는 `undefined` 대신 정리 함수를 반환해야 합니다. 정리는 최대 한 번 실행되며 정리에서 발생하거나 reject된 오류는 플러그인 프로세스를 종료하지 않고 기록됩니다.
 
 `signal`은 클라이언트가 구독을 해제하거나, 훅을 언마운트하거나, 입력을 변경하거나, 연결을 끊거나, 플러그인이 중지될 때 중단됩니다. 중단 후의 푸시는 폐기됩니다. `push`는 계약에 따라 이벤트를 검증하고 이벤트가 플러그인 프로세스를 벗어나면 해결됩니다. 생성자의 속도를 조절하려면 루프 안에서 await하세요.
 
@@ -3516,6 +3786,7 @@ HEAD를 설치합니다. 설치 선택자는 이후 업데이트를 제한하지
 
 ```bash
 paseo plugin init /absolute/path/to/plugin
+paseo plugin init /absolute/path/to/plugin --server-only
 paseo plugin install /absolute/path/to/plugin
 paseo plugin install /absolute/path/to/plugin --id another-runtime-id
 paseo plugin add owner/slug

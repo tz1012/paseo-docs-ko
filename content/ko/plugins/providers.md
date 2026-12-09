@@ -3,7 +3,7 @@ title: Build a provider plugin
 description: Add a coding agent to Paseo directly or adapt an ACP agent.
 nav: Provider plugins
 order: 46
-category: Plugins
+category: Guides
 ---
 
 # 공급자 플러그인 만들기
@@ -150,6 +150,8 @@ if (input.type === "catalog") {
 
 에이전트가 노출하지 않는 범주에는 빈 배열을 반환하세요. 선택한 `model`, `mode`, `thinkingOption`은 세션 구성으로 전달됩니다.
 
+각 `ProviderMode`는 MCP 모드 상한 검사에 사용하는 선택적 `permissionTier`(`"planning" | "safe" | "moderate" | "dangerous"`)와 사용자에게 묻지 않고 도구를 실행하는 모드에 사용하는 `isUnattended`(`boolean`)도 받습니다. 모드가 사용자 정의 16진수 `colorTier`를 사용하거나 표시 색상이 보안 순위 또는 무인 실행 경고 상태와 다를 때는 두 필드를 모두 명시적으로 설정하세요. 둘 중 하나를 생략하면 Paseo는 이전 플러그인 및 데몬과의 호환성을 위해 `colorTier`로 대체합니다. 명명된 티어는 상한 순위에 사용되고, 컴팩트 모드 선택기의 경고에는 `"dangerous"`가 사용됩니다. 16진수 색상 모드에서 `permissionTier`를 생략하면 분류되지 않은 상태로 남습니다.
+
 카탈로그는 세션이 생기기 전에 사용할 수 있는 선택 항목을 설명합니다. 세션별 제어 항목은 나중에 `session.config`를 통해 제공됩니다.
 
 ### Paseo가 취소한 요청 중지하기
@@ -191,6 +193,8 @@ if (input.type === "request.cancel") {
 ## 세션 열기
 
 `session.open`에는 전체 시작 구성인 작업 디렉터리, 환경, 시스템 프롬프트, MCP 서버, 도구 정책, 모델, 모드, `providerOptions`, 지속성 기본 설정이 포함됩니다.
+
+`config.toolPolicy`는 프롬프트 없이 승인할 MCP 도구를 나열합니다. Paseo는 `permission.tool_policy`를 지원하는 연결에만 이를 전송합니다. 에이전트가 묻지 않고 도구를 차단한다면 이 기능을 추가하세요. 그렇지 않으면 생략하세요. Paseo가 정책에 따라 권한 요청에 직접 응답합니다. 정책에서 일치시킬 수 있도록 MCP 도구의 권한 요청에는 `mcp`를 설정하세요.
 
 호스트 범위 플러그인 설정을 지속하려면 `server.registerSettings()`가 반환한 핸들을 사용하세요. 카탈로그와 세션 콜백에서 설정을 읽고, 공급자가 구성을 메모리에 유지할 때는 변경 사항을 구독하세요. `read()`와 `subscribe()` 계약은 [설정](./reference.md#persisted-values)을 확인하세요.
 

@@ -1,9 +1,9 @@
 ---
 title: Hub triggers
 description: Connect events, schedules, and webhooks to agents running on your Paseo daemons.
-nav: Triggers
+nav: Overview
 order: 64
-category: Hub
+category: Triggers
 ---
 
 # 트리거
@@ -42,7 +42,7 @@ run:
 
 Hub 대시보드에서 트리거를 생성하거나 편집할 때 데몬을 선택하고 해당 작업 디렉터리를 먼저 입력하세요. Hub는 해당 데몬에게 사용 가능한 공급자, 모델, 실행 모드 및 사고 옵션을 요청합니다.
 
-`hub.execute`이 부여된 데몬만 대상으로 나타납니다. Hub는 Claude Code, Codex, OpenCode, Pi 및 사용자 정의 또는 플러그인 공급자를 포함하여 Paseo 데몬에 구성된 모든 공급자를 지원합니다. 공급자가 사전 승인을 지원할 경우 Hub는 자체 MCP 도구를 자동으로 사전 승인합니다.
+`hub.execute`이 부여된 데몬만 대상으로 나타납니다. Hub는 Claude Code, Codex, OpenCode, Pi 및 사용자 정의 또는 플러그인 공급자를 포함하여 Paseo 데몬에 구성된 모든 공급자를 지원합니다. Hub는 모든 공급자에서 자체 MCP 도구를 사전 승인합니다.
 
 데몬이나 작업 디렉터리를 변경하면 사용 가능한 선택 항목이 다시 로드됩니다. 기존 트리거가 데몬이 더 이상 보고하지 않는 모델, 모드 또는 사고 옵션의 이름을 지정하는 경우 Hub는 해당 값을 덮어쓰지 않고 사용할 수 없는 값으로 표시합니다. 작성된 값을 유지하거나, 현재 값을 선택하거나, YAML을 직접 편집할 수 있습니다.
 
@@ -64,7 +64,7 @@ Hub는 항상 `paseo hub deploy` 및 직접 API 설치(`POST /api/v1/triggers/in
 
 트리거는 기본적으로 **동일한 대화**(`continuation: { mode: conversation }`)로 설정됩니다. 동일한 Slack 또는 Discord 스레드의 후속 메시지, 동일한 GitHub 문제 또는 풀 요청에 대한 이벤트, 동일한 Linear 문제에 대한 이벤트는 새 세션을 시작하는 대신 기존 에이전트 세션을 계속합니다. 대화가 없는 이벤트는 새 에이전트를 시작합니다.
 
-에이전트가 아직 작업 중이면 새 프롬프트가 현재 작업을 조정합니다. 각 도착은 자체 응답 대상, 출력 제한 및 완료 계약을 유지합니다. 재사용 가능한 작업 영역이 보관된 경우 Hub는 후속 프롬프트를 전달하기 전에 이를 복원합니다.
+에이전트가 아직 작업 중이면 새 프롬프트가 현재 작업을 조정합니다. 각 도착은 자체 응답 대상, 출력 제한 및 완료 계약을 유지합니다. 재사용 가능한 작업 영역이 보관된 경우 Hub는 후속 프롬프트를 전달하기 전에 이를 보관 해제합니다.
 
 입력 표현식으로 도착을 그룹화하려면 **사용자 정의 키**(`{ mode: key, key: "..." }`)를 선택하고, 매번 새로운 에이전트를 시작하려면 **새 에이전트**(`{ mode: new }`)를 선택하세요.
 

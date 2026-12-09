@@ -254,6 +254,7 @@ paseo script stop web
 
 ```bash
 paseo plugin init ./plugin
+paseo plugin init ./plugin --server-only
 paseo plugin install ./plugin
 paseo plugin add owner/slug
 paseo plugin add git:owner/repository
