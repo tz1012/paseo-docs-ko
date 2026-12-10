@@ -176,7 +176,8 @@ MCP 하트비트는 임시적이므로 생성하거나 삭제합니다. 변경�
 | `provider`와 선택적 `model` | 저장되거나 검색된 모델 ID를 사용하는 `provider/model` 형식의 `provider` |
 | `modeId` | `settings.modeId` |
 | `thinkingOptionId` | `settings.thinkingOptionId` |
-| `featureValues` | `settings.features` |
+| `systemPrompt` | `settings.systemPrompt` |
+| `options` | `settings.features` |
 | `notes` | 오케스트레이터의 선택 지침이며, 실제 작업은 `initialPrompt`에 입력 |
 
 없는 선택적 설정은 생략하세요. 적합한 프로필이 없으면 공급자 검색으로 사용 가능한 설정을 선택하세요.
