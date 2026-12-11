@@ -574,6 +574,7 @@
     "plugin-sources",
     "npm-installation-and-publishing",
     "cli-reference",
+    "required-plugins",
     "load-failures"
   ],
   "plugins/sidebar-views": [

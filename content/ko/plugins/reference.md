@@ -1031,6 +1031,31 @@ export default function contribute(client: PluginClientContext) {
 
 `addSidebarView({ id, title, description?, Component })`는 사이드바 콘텐츠 영역을 대체하는 선택적 보기를 등록합니다. 정리 함수를 반환합니다. 사용자가 설정 > 사이드바에서 보기 하나를 선택하며, 등록만으로 활성화되지는 않습니다. props, ref 기반 쿼리와 작업, 기기 상태 및 테마 토큰은 [사이드바 보기 만들기](sidebar-views.md)를 참조하세요.
 
+`client.sidebarView`(`PluginSidebarViewController`)를 사용하면 플러그인이 자체 등록한 사이드바 보기와
+`"default"`를 확인하고 전환할 수 있습니다.
+
+- `isActive(viewId)`는 해당 보기(또는 `"default"`)가 현재 활성 상태이면 `true`를 반환합니다. 이 플러그인 설치본이 소유하지 않은 보기는 항상 `false`를 반환합니다.
+- `select(viewId)`는 이 플러그인이 등록한 `viewId`(또는 `"default"`)로 전환합니다. 소유하지 않은 보기 ID로 호출하면 활성 보기를 변경하지 않고 거부합니다.
+- `selectDefault()`는 `"default"`를 복원합니다.
+- `toggle(viewId)`는 `viewId`가 비활성 상태이면 활성화하고, 활성 상태이면 `"default"`로 돌아갑니다.
+- `subscribe(listener)`는 활성 사이드바 보기 선택이 변경될 때 알리고 정리 함수를 반환합니다. Paseo는 플러그인이 중지될 때 활성 구독도 해제합니다.
+
+```ts
+const stop = client.addSidebarView({
+  id: "agents",
+  title: "Agents",
+  Component: AgentsView,
+});
+
+const unsub = client.sidebarView.subscribe(() => {
+  if (client.sidebarView.isActive("agents")) {
+    // React to activation.
+  }
+});
+
+await client.sidebarView.toggle("agents");
+```
+
 ## 화면과 사이드바 항목
 
 화면은 플러그인 UI의 전체 페이지입니다. 사이드바 항목은 Paseo가 사이드바 헤더나 푸터에 렌더링하는 구성 요소이며, 누르면 무엇을 할지 자체적으로 결정합니다. 화면을 등록한 뒤 그 화면을 여는 항목을 등록하세요.
@@ -1092,7 +1117,7 @@ export default function contribute(client: PluginClientContext) {
 
 | 필드 | 의미 |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `theme` | 활성 Paseo 테마의 타입이 지정된 `PluginTheme` 색상 토큰. |
+| `theme` | 활성 Paseo 테마의 타입이 지정된 `PluginTheme` 색상 및 글꼴 크기 토큰. |
 | `host` | 선택한 호스트의 `id`와 표시용 `label`. |
 | `layout` | `compact`와 `ios`, `android` 또는 `web` 플랫폼. |
 | `params` | 화면을 열 때 전달한 매개변수. 문자열 키와 값으로 구성되며 없으면 `{}`. |
@@ -1612,6 +1637,19 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 
 알 수 없는 공급자는 Paseo의 표준 공급자 대체 아이콘을 렌더링합니다.
 
+`ProjectIcon`은 프로젝트에 설정된 아이콘이나 결정론적 글자 자리표시자를 렌더링합니다. `@getpaseo/plugin/client/ui`에서 `ProviderIcon`과 함께 가져오세요.
+
+```tsx
+<ProjectIcon project={project} size={18} />
+```
+
+| Prop | 타입 | 필수 | 동작 |
+| ------------- | ------------ | ---- | ------------------------------------------------------------------------------- |
+| `project` | `ProjectRef` | 예 | 대상 프로젝트 참조(`hostId`와 `id`, Paseo의 호스트 저장소에서 확인). |
+| `size` | `number` | 아니요 | 아이콘의 너비와 높이(px). 기본값은 16입니다. |
+| `displayName` | `string` | 아니요 | 글자 자리표시자에 사용할 대체 이름. 기본값은 호스트의 프로젝트 이름입니다. |
+| `testID` | `string` | 아니요 | 아이콘 컨테이너로 전달되는 선택적 테스트 식별자. |
+
 ## 채팅 바닥글 항목 {#chat-footer-items}
 
 `client.addChatFooterItem({ id, Component })`는 플러그인 호스트의 대화형 스크롤 채팅마다 하단에 에이전트별 구성 요소를 등록하고 정리 함수를 반환합니다. 작성기 위에 고정하지 않고 대화와 함께 스크롤되는 실시간 에이전트별 상태, 후속 프롬프트 또는 작업 카드에 사용하세요.
@@ -1775,7 +1813,7 @@ async function publishReview(agentId: string, { paseo }: PluginHandlerContext) {
 
 플러그인 UI는 데스크톱, 브라우저, iOS, Android에서 모든 Paseo 테마로 실행됩니다. `theme`은 활성 호스트 테마를 매핑한, 타입이 지정된 `PluginTheme`입니다. 색상과 간격은 해당 props에서 가져와야 합니다. 색상을 하드코딩하거나 `Text`에 스타일을 지정하지 않으면 호스트 테마가 바뀔 때 표시가 깨집니다.
 
-`theme` 또는 `layout.compact`가 바뀌면 스타일을 다시 생성하세요.
+`theme` 또는 `layout.compact`가 바뀌면 스타일을 다시 생성하세요. `theme.fontSize`는 Settings > Appearance의 크기 설정(Interface, Content, Code)에 따라 조정되는 `PluginFontSizes` 토큰(`sm`, `base`, `lg`, `xl`, `"2xl"`, `"3xl"`, `"4xl"`, `content`, `code`)을 제공합니다. 이전 Paseo 앱에서는 `theme.fontSize`가 선택적이므로 `theme.fontSize?.base ?? 14` 같은 숫자 대체값을 제공하세요.
 
 | 키 | 필수 적용 대상 | 용도 |
 | ------------------------------- | -------------------------- | ----------------------------------- |
@@ -1790,6 +1828,15 @@ async function publishReview(agentId: string, { paseo }: PluginHandlerContext) {
 | `theme.colors.statusSuccess` | 성공 피드백 | 성공 메시지와 표시기 |
 | `theme.colors.statusWarning` | 경고 피드백 | 경고 메시지와 표시기 |
 | `theme.colors.statusDanger` | 실패 안내 문구 | 오류 메시지와 파괴적 작업 문구 |
+| `theme.fontSize?.sm` | 작은 레이블 | 캡션과 간결한 메타데이터 |
+| `theme.fontSize?.base` | 본문 텍스트 | 기본 레이블, 행, 버튼 |
+| `theme.fontSize?.lg` | 부제목 | 섹션 제목 |
+| `theme.fontSize?.xl` | 화면 제목 | 패널과 화면 제목 |
+| `theme.fontSize?.["2xl"]` | 표시용 제목 | 큰 섹션 제목 |
+| `theme.fontSize?.["3xl"]` | 눈에 띄는 제목 | 매우 큰 제목 |
+| `theme.fontSize?.["4xl"]` | 히어로 숫자 | 큰 KPI 또는 히어로 제목 |
+| `theme.fontSize?.content` | 읽기용 텍스트 | Content 크기 설정에 따라 조정 |
+| `theme.fontSize?.code` | 고정폭 블록 | Code 크기 설정에 따라 조정 |
 | `layout.compact` | 패딩과 쌓기 배치 | 모바일과 좁은 창에서 `true` |
 | `layout.platform` | 플랫폼별 동작 | `ios`, `android` 또는 `web` |
 
@@ -1855,7 +1902,7 @@ export default function contribute(client: PluginClientContext) {
 
 `appearance`는 `"light"` 또는 `"dark"`입니다. Paseo는 이 값을 사용해 해당하는 표면, 상태, diff, 구문, 터미널, 그림자의 파생 방식을 선택합니다.
 
-플러그인이 제공하는 테마는 한 번에 하나만 활성화할 수 있습니다. 선택한 테마는 저장됩니다. 이후 플러그인을 비활성화하거나 제거하면 Paseo는 앱에 색상이 적용되지 않는 상태로 두지 않고 기본 테마로 돌아갑니다.
+플러그인이 제공하는 테마는 한 번에 하나만 활성화할 수 있습니다. 선택한 테마와 팔레트는 저장되므로 앱은 플러그인이 로드되기 전에도 해당 테마로 열리고 호스트가 다시 연결되는 동안에도 테마를 유지합니다. 이후 플러그인을 비활성화하거나 제거하면 해당 호스트가 그 플러그인 없이 플러그인 로드를 완료한 시점에 Paseo가 기본 테마로 돌아가므로 앱에 색상이 적용되지 않는 상태로 남지 않습니다.
 
 테마에는 이를 지원하는 호스트가 필요합니다. `addTheme` 도입 전에 출시된 클라이언트는 해당 클라이언트 진입점을 평가할 수 없으며 `client.addTheme is not a function` 오류를 보고합니다. 클라이언트를 업데이트하세요.
 
@@ -3803,6 +3850,9 @@ paseo plugin reload my-plugin
 paseo plugin logs my-plugin
 paseo plugin disable my-plugin
 paseo plugin enable my-plugin
+paseo plugin require my-plugin
+paseo plugin unrequire my-plugin
+paseo plugin unrequire my-plugin --offline
 paseo plugin remove my-plugin
 ```
 
@@ -3854,6 +3904,16 @@ JSON 및 비대화형 일반 업데이트에는 `--yes`가 필요합니다.
 데몬 전체에 적용되는 **Enable plugins** 스위치는 **Settings → Plugins**에 있습니다. 이 스위치와 플러그인 자체의 활성화 상태가 모두 켜지기 전까지 설정된 플러그인은 `disabled` 상태로 유지됩니다.
 
 이 스위치는 `config.json`의 루트 `pluginsEnabled` 필드입니다. 변경한 뒤 `paseo reload --json`을 실행하세요. 활성화하면 자체 `enabled` 값이 `false`가 아닌 모든 설정된 플러그인이 시작되며, 비활성화하면 모든 플러그인이 정리됩니다. 데몬을 다시 시작할 필요는 없습니다. 플러그인 소스 항목을 수동으로 수정한 내용은 다시 로드되지 않으므로, 해당 변경에는 플러그인 수명 주기 명령을 사용하세요.
+
+## 필수 플러그인
+
+실행 래퍼 샌드박스 플러그인처럼 데몬이 없이는 실행되어서는 안 되는 설치·실행 중 플러그인을 필수로 표시하세요. **설정 → 플러그인**에서 플러그인의 점 3개 메뉴를 열고 **필수**를 전환하거나, `paseo plugin require <id>`를 실행하거나, `config.json`의 `plugins` 아래에 있는 해당 항목에 `"required": true`를 추가하세요.
+
+- **시작**: `pluginsEnabled`가 `true`가 아니거나 활성화된 필수 플러그인이 컴파일, 로드, 초기화에 실패하면 데몬이 시작을 거부합니다. 스케줄은 플러그인이 시작된 뒤 디스패치됩니다.
+- **런타임**: 실행 중인 필수 플러그인이 예기치 않게 종료되면 데몬은 열린 에이전트와 터미널을 닫고, 다시 시작하지 않은 채 0이 아닌 종료 코드로 중지됩니다.
+- **다시 로드 및 업데이트**: 필수 플러그인을 다시 로드할 때 실행 중인 프로세스를 중지하기 전에 디스크의 소스를 컴파일하고 검증합니다. 기존 프로세스가 중지된 후에도 새 프로세스가 시작되지 않으면 데몬이 중지되어 안전하게 차단됩니다.
+- **의도적 변경**: 필수 플러그인을 비활성화하거나 제거하면 `required` 플래그가 해제되고 데몬을 중지하지 않은 채 플러그인이 정상적으로 중지됩니다. 활성화된 플러그인 중 필수 플러그인이 있으면 `pluginsEnabled`를 끌 수 없습니다.
+- **오프라인 복구**: 필수 플러그인 때문에 데몬이 시작되지 않으면 플러그인을 수정하거나, 데몬을 다시 시작하기 전에 `paseo plugin unrequire <id> --offline`을 실행하세요(또는 `config.json`에서 `"required": true`를 제거하세요).
 
 ## 로드 실패
 
