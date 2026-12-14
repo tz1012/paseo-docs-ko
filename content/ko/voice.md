@@ -69,7 +69,7 @@ Paseo는 코딩 환경에서 받아쓰기 및 음성 모드 대화를 위한 최
 }
 ```
 
-어느 STT 제공자든 받아쓰기에는 `features.dictation.stt.language`, 음성 모드에는 `features.voiceMode.stt.language`을 설정하세요. 음성 언어를 생략하면 Paseo는 받아쓰기 언어를 사용한 뒤 `en`으로 대체합니다.
+어느 STT 제공자든 받아쓰기에는 `features.dictation.stt.language`, 음성 모드에는 `features.voiceMode.stt.language`을 설정하세요. 자동 감지를 사용하려면 받아쓰기 언어를 설정하지 않은 채로 두세요. 음성 언어를 생략하면 Paseo는 받아쓰기 언어를 사용한 뒤 `en`으로 대체합니다.
 
 ## OpenAI 음성 옵션
 
@@ -131,6 +131,7 @@ Paseo는 구성된 OpenAI 기본 URL 아래의 다음 경로를 사용합니다.
 - `PASEO_DICTATION_LOCAL_STT_MODEL`, 로컬 받아쓰기 STT 모델 ID
 - `PASEO_VOICE_LOCAL_STT_MODEL`, `PASEO_VOICE_LOCAL_TTS_MODEL`, 로컬 음성 STT/TTS 모델 ID
 - `PASEO_DICTATION_LANGUAGE`, 받아쓰기 STT 언어
+- `PASEO_DICTATION_TRANSCRIPTION_PROMPT`, 받아쓰기 프롬프트. `prompt`를 허용하지 않는 OpenAI 호환 엔드포인트에서는 빈 문자열로 설정하여 이 필드를 생략하세요.
 - `PASEO_VOICE_LANGUAGE`, 음성 모드 STT 언어. 설정하지 않으면 `PASEO_DICTATION_LANGUAGE`으로 대체됩니다.
 - `PASEO_VOICE_LOCAL_TTS_SPEAKER_ID`, `PASEO_VOICE_LOCAL_TTS_SPEED`, 선택적 로컬 음성 TTS 튜닝
 
