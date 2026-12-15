@@ -320,6 +320,9 @@
     "mcp-reference",
     "configuration",
     "limit-paseo-tools-by-provider",
+    "connect-other-mcp-clients",
+    "tokens",
+    "sign-in",
     "mental-model",
     "tools",
     "agents",
@@ -807,9 +810,10 @@
   "updates": [
     "updates",
     "version-numbers",
-    "stable-channel",
-    "beta-channel",
-    "how-to-join-the-beta-channel",
+    "stable",
+    "nightly",
+    "going-back-to-stable",
+    "coming-from-beta",
     "app-stores",
     "what-to-do-if-something-breaks"
   ],

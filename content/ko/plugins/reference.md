@@ -2146,11 +2146,11 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 | 필드 | 타입 |
 | -------------------- | ----------------------------------------------------------------- |
 | `id` | `string` |
-| `projectId` | `string` |
-| `projectDisplayName` | `string` |
-| `projectRootPath` | `string` |
+| `projectId` | `string \| null` |
+| `projectDisplayName` | `string \| null` |
+| `projectRootPath` | `string \| null` |
 | `directory` | `string` |
-| `projectKind` | `"git" \| "non_git" \| "directory"` |
+| `projectKind` | `"git" \| "non_git" \| "directory" \| null` |
 | `kind` | `"directory" \| "local_checkout" \| "checkout" \| "worktree"` |
 | `name` | `string` |
 | `title` | `string \| null` |
@@ -2160,6 +2160,8 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 | `diffStat` | `{ additions: number; deletions: number } \| null` |
 | `parentWorkspace` | `WorkspaceRef \| null` |
 | `metadata` | `Readonly<Record<string, JsonValue>>` |
+
+작업공간은 어떤 프로젝트에도 속하지 않을 수 있습니다. 이 경우 `project` ref와 `project*` 필드는 `null`입니다.
 
 에이전트 스냅샷 필드:
 
