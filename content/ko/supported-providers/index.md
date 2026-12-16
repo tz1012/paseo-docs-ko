@@ -37,7 +37,6 @@ Paseo는 [에이전트 클라이언트 프로토콜](https://agentclientprotocol
 
 `npx` 또는 `uvx`을 통해 실행되는 항목에는 데몬 호스트에 해당 도구만 필요합니다. CLI가 누락된 경우 공급자 페이지에 **설치되지 않음**이 표시되고 **설치**에는 설치 지침이 열립니다.
 
-- [Agoragentic](https://agoragentic.com), 174개 이상의 AI 기능을 갖춘 에이전트 마켓플레이스.
 - [Amp](https://github.com/tao12345666333/amp-acp), 프론티어 코딩 에이전트.
 - [Auggie CLI](https://www.augmentcode.com/), 컨텍스트 엔진의 지원을 받는 Augment Code 에이전트.
 - [오토핸드코드](https://www.autohand.ai/cli/), 오토핸드 AI의 코딩 에이전트.

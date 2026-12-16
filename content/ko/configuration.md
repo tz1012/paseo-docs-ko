@@ -184,7 +184,7 @@ PASEO_WEB_UI_ENABLED=true paseo daemon run
 
 ## 비밀번호 인증
 
-데몬에 연결하려면 비밀번호를 요구할 수 있습니다. 설정되면 모든 HTTP 및 WebSocket 클라이언트가 인증되어야 합니다. `/api/health` 활성 엔드포인트만 면제되므로 프로세스 감독자와 로드 밸런서는 자격 증명 없이 프로브할 수 있습니다.
+데몬 비밀번호는 브라우저 세션과 `--host localhost:6767` 같은 명시적 대상을 비롯한 네트워크 접근을 보호합니다. `/api/health`의 상태 확인은 계속 공개됩니다. 로컬 CLI와 Desktop은 전용 소켓 또는 명명된 파이프를 통해 연결하므로 비밀번호가 필요하지 않습니다.
 
 비밀번호를 설정하는 가장 쉬운 방법은 CLI를 사용하는 것입니다.
 
@@ -227,7 +227,7 @@ CLI는 다음 순서로 비밀번호를 선택합니다.
 2. 호스트에 내장된 비밀번호가 없을 때 대체 수단으로 사용되는 `PASEO_PASSWORD` 환경 변수(`localhost:6767`, 베어 `host:port` 또는 `password=` 쿼리가 없는 `tcp://` 호스트에서 작동):
 
    ```bash
-   PASEO_PASSWORD=my-secret paseo ls
+   PASEO_PASSWORD=my-secret paseo --host localhost:6767 ls
    PASEO_PASSWORD=my-secret paseo --host 192.168.1.10:6767 ls
    ```
 

@@ -617,6 +617,7 @@ interface UsageSourceRegistration {
   icon?: string;
   provider?: string;
   providers?: readonly string[];
+  locatorEnvKeys?: readonly string[];
   input: ZodType;
   refresh?: "automatic" | "manual";
   discover(scope: UsageScope): Promise<UsageAccount[]>;
@@ -648,7 +649,7 @@ type UsageProblem =
 저장소를 스캔하거나 전역 검색에서 에이전트를 스캔해서는 안 됩니다. 검색은 조회 작업이며 에이전트 수명
 주기 훅은 없습니다. 닫힌 에이전트는 재개될 때까지 세션 범위가 없습니다.
 
-호스트의 사용량 목록은 구성 디렉터리나 자격 증명 저장소의 위치를 환경 변수로 지정한 활성 공급자마다 세션 검색을 한 번씩 실행합니다. 따라서 사용자 지정 공급자의 에이전트를 실행하기 전에도 해당 공급자의 로그인이 표시됩니다. 데몬은 `providers` 목록에 기반 공급자의 ID(다른 공급자를 확장하지 않으면 자체 ID)를 명시한 **사용량 소스에만** 이 검색 범위를 전달합니다. 이때 `model`은 생략하며 `env`에는 비밀 정보 없이 위치를 알려 주는 다음 환경 변수만 포함합니다. `HOME`, `USERPROFILE`, `USER`, `APPDATA`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `CLAUDE_CONFIG_DIR`, `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `CODEX_HOME`, `OPENCODE_CONFIG_DIR`, `OPENCODE_DB`, `PI_CODING_AGENT_DIR`, `PI_CONFIG_DIR`, `PI_PROFILE`, `OMP_PROFILE`, `KIMI_CODE_HOME`, `AGENT_CLI_CREDENTIAL_STORE`. 인증 토큰, API 키, 그 밖의 환경 변수는 제외합니다. 데몬은 이렇게 찾은 로그인의 `harness`를 해당 공급자의 라벨로 설정하므로 로그인에 실패하면 공급자 이름이 표시됩니다. 전역 검색에서 먼저 찾은 로그인은 기존 `harness`를 유지합니다.
+호스트의 사용량 목록은 구성 디렉터리나 자격 증명 저장소의 위치를 환경 변수로 지정한 활성 공급자마다 세션 검색을 한 번씩 실행합니다. 따라서 사용자 지정 공급자의 에이전트를 실행하기 전에도 해당 공급자의 로그인이 표시됩니다. 데몬은 `providers` 목록에 기반 공급자의 ID(다른 공급자를 확장하지 않으면 자체 ID)를 명시한 **사용량 소스에만** 이 검색 범위를 전달합니다. 이때 `model`은 생략하며 `env`에는 표준 OS/XDG 위치 변수(`HOME`, `USERPROFILE`, `USER`, `APPDATA`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`)와 소스가 선언한 `locatorEnvKeys`만 포함합니다. 선언되지 않은 공급자 환경 항목(인증 토큰, API 키, 임의 구성 변수 등)은 기본적으로 제외됩니다. `provider`를 선언한 소스(소유 플러그인 또는 내장 플러그인 내부)만 공급자의 `launch` 해석 결과(명령, 인수, 완전히 해석된 환경)도 받습니다. 데몬은 이렇게 찾은 로그인의 `harness`를 해당 공급자의 라벨로 설정하므로 로그인에 실패하면 공급자 이름이 표시됩니다. 전역 검색에서 먼저 찾은 로그인은 기존 `harness`를 유지합니다.
 
 입력값은 자격 증명 저장소를 지정하며, 입력값이나 보고서에 자격 증명을 넣어서는 안 됩니다. Paseo는
 `fetch()`를 호출하기 전에 각 입력값을 스키마로 검증합니다. 모든 범위에서 같은 키는 같은 보고서를

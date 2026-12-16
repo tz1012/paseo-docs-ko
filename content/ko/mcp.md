@@ -24,7 +24,7 @@ category: Orchestration
 
 공급자에 따라 Paseo는 기본 도구 인터페이스 또는 MCP를 통해 도구를 제공합니다. 기능은 어느 쪽이든 동일합니다. 도구 설정을 변경한 후 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요.
 
-Claude를 실행할 때 Paseo의 기본 제공 MCP 도구를 사용하려면 Claude Code `2.1.326` 이상이 필요합니다. 이전 바이너리 버전에 고정되어 있다면 `~/.paseo/config.json`에서 `agents.providers.claude.paseoTools.enabled`를 `false`로 설정하세요.
+Claude의 경우 Paseo는 기본 제공 도구를 Claude Agent SDK를 통해 프로세스 내에서 제공하므로 별도 구성 없이 이전 Claude Code 바이너리에서도 작동합니다. Paseo가 주입하는 외부 HTTP 또는 stdio MCP 서버(사용자 지정 또는 플러그인 MCP 서버 등)를 사용하려면 Claude Code `2.1.326` 이상이 필요합니다. 이전 바이너리에서는 Paseo가 세션에 경고를 표시하고 해당 외부 서버를 건너뛰지만, 기본 제공 Paseo 도구와 Claude Code 자체 `.mcp.json`은 계속 작동합니다.
 
 `daemon.tools`가 없으면 Paseo는 이전 `daemon.mcp.injectIntoAgents`와 `daemon.browserTools.enabled` 설정을 읽습니다.
 
