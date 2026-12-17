@@ -27,6 +27,7 @@ export default function contribute(server: PluginServerContext) {
 이름은 `subject.operation.position` 형식을 따릅니다. 주체, 작업, `before` 또는 `after`가 차례로 옵니다. 이름은 수명 주기의 위치를 식별합니다. Paseo가 기다리는지는 아래 표에 나온 훅별 속성입니다. `workspace`는 모든 작업공간을, `worktree`는 Git 작업 트리만 포함합니다. `terminal`은 Paseo가 작업공간에서 시작하는 모든 터미널을, `command`는 작업 트리 설정 및 정리 명령을 포함합니다.
 
 - 대기 훅은 Paseo가 계속 진행하기 전에 끝납니다. 예외를 던지거나, 유효하지 않은 데이터를 반환하거나, 30초를 초과하면 작업이 `Plugin <id> <hook> failed: …` 오류로 실패합니다. 요청 변경 훅은 `{ request }`를 받고 완전한 대체 요청 또는 `undefined`를 반환할 수 있습니다.
+- [`workspace.archive.before`](#workspacearchivebefore)는 예외입니다. 요청을 변경하는 대신 경고를 보고하며, 이 훅에서 발생한 실패도 보관 작업을 실패시키지 않고 경고로 처리됩니다.
 - 알림은 이벤트 객체를 받고 `Promise<void>`를 반환합니다. Paseo는 기다리지 않습니다. 오류는 플러그인에 기록되고 작업은 계속됩니다. `agent.turn.before`와 `agent.permission.before`는 턴이 시작되거나 권한 요청이 대기 상태가 될 때 발생하는 알림입니다.
 
 모든 핸들러는 비동기여야 합니다. 턴 완료에는 성공, 실패, 취소가 포함되므로 `outcome`을 확인하세요. 권한 완료에는 모든 해결 방식이 포함되므로 `resolution`을 확인하세요.
@@ -49,24 +50,25 @@ Paseo에는 반환된 프로미스만 보이므로 분리된 작업에는 오류
 
 ## 훅
 
-| 훅                        | 대기   | payload                                                | 핸들러가 변경할 수 있는 항목                                             |
-| ------------------------- | ------ | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `workspace.create.before` | 예     | `{ request }`                                          | 전체 생성 요청                                                           |
-| `workspace.create.after`  | 아니요 | `{ workspace }`                                        |                                                                          |
-| `workspace.archive.after` | 아니요 | `{ workspace }`                                        |                                                                          |
-| `worktree.create.before`  | 예     | `{ request }`                                          | 생성 옵션과 대상                                                         |
-| `worktree.create.after`   | 예     | `{ worktree }`                                         | 작업 트리의 파일. 생성 중단은 예외를 던짐                                |
-| `agent.create.before`     | 예     | `{ request: { config, env?, metadata, workspaceId } }` | `cwd`를 제외한 저장 구성, `env`, `metadata`                              |
-| `agent.create.after`      | 아니요 | `{ agent }`                                            |                                                                          |
-| `agent.open.before`       | 예     | `{ request }`                                          | 실행 시에만 쓰이는 `env`, `appendSystemPrompt`, `tools`, `mcpServers`, `wrap` |
-| `agent.close.after`       | 아니요 | `{ agent }`                                            |                                                                          |
-| `agent.archive.after`     | 아니요 | `{ agent, archivedAt }`                                |                                                                          |
-| `agent.turn.before`       | 아니요 | `{ agent, turnId }`                                    |                                                                          |
-| `agent.turn.after`        | 아니요 | `{ agent, turnId, outcome }`                           |                                                                          |
-| `agent.permission.before` | 아니요 | `{ agent, request }`                                   |                                                                          |
-| `agent.permission.after`  | 아니요 | `{ agent, requestId, resolution }`                     |                                                                          |
-| `terminal.create.before`  | 예     | `{ request }`                                          | `env`, `wrap`. 거부하려면 예외를 던짐                                    |
-| `command.run.before`      | 예     | `{ request }`                                          | `env`, `wrap`. 거부하려면 예외를 던짐                                    |
+| 훅                         | 대기   | payload                                                | 핸들러가 변경할 수 있는 항목                                             |
+| -------------------------- | ------ | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `workspace.create.before`  | 예     | `{ request }`                                          | 전체 생성 요청                                                           |
+| `workspace.create.after`   | 아니요 | `{ workspace }`                                        |                                                                          |
+| `workspace.archive.before` | 예     | `{ workspace }`                                        | 변경 없음. 강제하지 않은 보관을 막으려면 `{ warnings }`를 반환           |
+| `workspace.archive.after`  | 아니요 | `{ workspace }`                                        |                                                                          |
+| `worktree.create.before`   | 예     | `{ request }`                                          | 생성 옵션과 대상                                                         |
+| `worktree.create.after`    | 예     | `{ worktree }`                                         | 작업 트리의 파일. 생성 중단은 예외를 던짐                                |
+| `agent.create.before`      | 예     | `{ request: { config, env?, metadata, workspaceId } }` | `cwd`를 제외한 저장 구성, `env`, `metadata`                              |
+| `agent.create.after`       | 아니요 | `{ agent }`                                            |                                                                          |
+| `agent.open.before`        | 예     | `{ request }`                                          | 실행 시에만 쓰이는 `env`, `appendSystemPrompt`, `tools`, `mcpServers`, `wrap` |
+| `agent.close.after`        | 아니요 | `{ agent }`                                            |                                                                          |
+| `agent.archive.after`      | 아니요 | `{ agent, archivedAt }`                                |                                                                          |
+| `agent.turn.before`        | 아니요 | `{ agent, turnId }`                                    |                                                                          |
+| `agent.turn.after`         | 아니요 | `{ agent, turnId, outcome }`                           |                                                                          |
+| `agent.permission.before`  | 아니요 | `{ agent, request }`                                   |                                                                          |
+| `agent.permission.after`   | 아니요 | `{ agent, requestId, resolution }`                     |                                                                          |
+| `terminal.create.before`   | 예     | `{ request }`                                          | `env`, `wrap`. 거부하려면 예외를 던짐                                    |
+| `command.run.before`       | 예     | `{ request }`                                          | `env`, `wrap`. 거부하려면 예외를 던짐                                    |
 
 ## 공유 payload
 
@@ -188,6 +190,32 @@ server.addHook("workspace.create.after", async ({ workspace }) => {
   console.log(workspace);
 });
 ```
+
+## workspace.archive.before {#workspacearchivebefore}
+
+라이브 미리보기나 저장하지 않은 내보내기처럼, 작업공간을 보관하면 사라지거나 중단되고 복원으로 되돌릴 수 없는 항목을 보고합니다. `{ workspace }`를 받습니다. `{ warnings }` 또는 `undefined`를 반환하세요.
+
+```ts
+import type { PluginArchiveWarning } from "@getpaseo/plugin/server";
+
+server.addHook("workspace.archive.before", async ({ workspace }, { signal }) => {
+  const preview = await findPreview(workspace.cwd, { signal });
+  if (!preview) return;
+  const warning: PluginArchiveWarning = {
+    code: "preview.live",
+    message: `Preview ${preview.url} is live and will be shut down.`,
+  };
+  return { warnings: [warning] };
+});
+```
+
+경고가 하나라도 있으면 보관이 차단되고 아무것도 변경되지 않습니다. 사용자는 각 `message`를 플러그인 이름 옆에서 작성된 그대로 보고, 그래도 보관할지 선택합니다. `code`는 플러그인이 정하는 선택적 ID이며 Paseo는 읽지 않습니다.
+
+- **실행 시점.** 앱, CLI, MCP, 일정, 자동 보관 및 SDK에서 강제하지 않은 보관을 수행하기 전과 클라이언트가 경고를 먼저 표시하려고 보관을 미리 확인할 때 실행됩니다. 미리보기는 이후 보관 없이 훅만 호출하며, 차단된 보관도 마찬가지입니다. `workspace.archive.after`는 실제로 보관될 때만 발생합니다.
+- **아무것도 변경하지 마세요.** 미리보기와 실제 보관의 payload가 같으므로 핸들러는 둘을 구분할 수 없습니다. 정리는 `workspace.archive.after`에서 수행하세요.
+- **강제 실행은 훅을 건너뜁니다.** 사용자가 그래도 보관하면(`force: true`) Paseo는 이 훅을 호출하지 않습니다.
+- **플러그인은 병렬로 실행됩니다.** 각 플러그인에는 30초가 주어집니다. 보관이 취소되거나 제한 시간을 넘으면 Paseo가 `signal`을 중단합니다.
+- **실패는 경고가 됩니다.** 예외, 유효하지 않은 결과 또는 시간 초과는 플러그인 이름이 포함된 `check_failed` 경고가 되므로 사용자가 강제로 실행할 때까지 보관이 계속 차단됩니다. 다른 대기 훅은 작업을 실패시킵니다. 손상된 플러그인이 보관을 지연시킬 수는 있지만 막을 수는 없습니다.
 
 ## workspace.archive.after
 

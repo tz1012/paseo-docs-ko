@@ -162,12 +162,20 @@ toolPolicy: {
 | `open(cwd)` | `PaseoWorkspaceHandle` | 디렉터리에 대한 활성 작업공간을 재사용하거나 하나를 만듭니다. |
 | `create(options)` | `PaseoWorkspaceHandle` | 항상 새 디렉터리 기반 또는 Paseo 작업 트리 작업공간을 만듭니다. `background: true`는 기본 검색에서 숨깁니다. |
 | `ref(workspaceOrId)` | `PaseoWorkspaceHandle` | 로컬 핸들을 만듭니다. |
-| `archive(workspaceOrId)` | `PaseoWorkspaceArchiveResult` | 먼저 핸들을 만들지 않고 보관합니다. |
+| `archive(workspaceOrId, options?)` | `PaseoWorkspaceArchiveResult` | 먼저 핸들을 만들지 않고 보관합니다. [보관 옵션](#workspace-archive)을 참조하세요. |
 | `subscribe(handler)` | 구독 취소 기능 | 이 API 인스턴스의 로컬 리스너입니다. 소유된 `list({ subscribe: {} })` 관찰이 필요합니다. |
 
 `create({ source, agent, background })`는 작업공간과 첫 번째 에이전트를 함께 만듭니다. `agent`에는 `worktree`, `git`, `onEvent`, `idempotencyKey`, `requestId`를 제외한 에이전트 생성 옵션을 사용할 수 있습니다. `background`는 작업공간 옵션에 설정하세요. `agent.background`는 거부됩니다. [결합 생성 예제](./agents.md#run-work-in-a-background-workspace)를 참조하세요.
 
-작업 영역 핸들은 `id`, `projectId`, `directory`, `name`, `status`, `current()`, `refresh()`, `setTitle(title)`, `archive()` 및 `subscribe()`을 노출합니다. 파생된 작업공간 이름으로 복원하려면 `setTitle`에 `null`을 전달하세요. 작업공간 ID나 디렉터리를 반복하지 않고 에이전트를 생성하려면 `workspace.agents.create(options)`을 사용하세요.
+작업 영역 핸들은 `id`, `projectId`, `directory`, `name`, `status`, `current()`, `refresh()`, `setTitle(title)`, `archive(options?)` 및 `subscribe()`을 노출합니다. 파생된 작업공간 이름으로 복원하려면 `setTitle`에 `null`을 전달하세요. 작업공간 ID나 디렉터리를 반복하지 않고 에이전트를 생성하려면 `workspace.agents.create(options)`을 사용하세요.
+
+### 작업공간 보관
+
+`archive`는 `{ force?, requestId? }`를 받습니다. `force`를 사용하지 않으면 경고가 보관을 차단합니다. 결과에는 `archivedAt: null`이 들어가고, `error`에는 한 줄 요약(첫 번째 경고, 플러그인이 보고했다면 앞에 붙는 플러그인 이름, 나머지 경고 개수)이 설정되며, `warnings: PaseoArchiveWarning[]`에는 경고가 들어갑니다. 아무것도 변경되지 않습니다. `force: true`를 사용하면 Paseo가 플러그인 검사를 포함한 검사를 건너뛰고 보관합니다. [핸들 새로 고침 및 보관](./workspaces.md#refresh-and-archive-a-handle)을 참조하세요.
+
+`PaseoArchiveWarning`은 `{ message, code?, params?, plugin? }`입니다. 플러그인이 경고를 보고한 경우 `plugin`은 `{ id, name }`입니다.
+
+위치 인수를 사용하는 `archive(workspaceOrId, requestId)` 및 `handle.archive(requestId)` 형식은 더 이상 권장되지 않습니다. 대신 `{ requestId }`를 전달하세요.
 
 ## `client.terminals`
 

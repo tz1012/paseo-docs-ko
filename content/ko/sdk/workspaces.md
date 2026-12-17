@@ -133,8 +133,19 @@ const workspace = client.workspaces.ref(savedWorkspaceId);
 const snapshot = await workspace.refresh();
 
 if (snapshot) {
-  await workspace.archive();
+  const result = await workspace.archive();
+  for (const warning of result.warnings ?? []) {
+    console.log(warning.message);
+  }
 }
+```
+
+보관하기 전에 Paseo는 보관으로 잃게 되는 작업을 확인합니다. 여기에는 실행 중인 에이전트, 제거할 작업 트리의 커밋되지 않은 변경 사항, Paseo가 만든 폴더의 파일, 플러그인의 경고가 포함됩니다. 경고가 하나라도 있으면 보관이 차단되고 아무것도 변경되지 않습니다. 이때 `archivedAt`은 `null`이고 `warnings`에는 발견된 항목이 나열됩니다. 각 경고에는 그대로 표시할 `message`, 선택적 `code`, 플러그인이 보고한 경우 `plugin: { id, name }`이 있습니다.
+
+그래도 보관하려면 `{ force: true }`를 전달하세요. Paseo는 플러그인 검사를 포함한 검사를 건너뛰고 경고한 항목을 삭제합니다. 사용자가 동의했거나 통합에서 작업을 생성한 경우에만 강제 실행하세요.
+
+```ts
+await workspace.archive({ force: true });
 ```
 
 작업공간 아카이브는 에이전트 아카이브와 별개입니다. 통합이 소유한 수명주기에 따라 각 리소스를 보관합니다.

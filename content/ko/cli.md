@@ -147,10 +147,10 @@ paseo project ls
 ```bash
 paseo project rename <project-id> "My app"
 paseo project rename <project-id> --reset
-paseo project delete <project-id>
+paseo project delete <project-id> [--force]
 ```
 
-`--reset`은 프로젝트 디렉터리에서 파생한 이름으로 복원합니다. 프로젝트를 삭제하면 활성 작업공간을 보관하고 Paseo에서 프로젝트를 제거하지만, 프로젝트 디렉터리는 삭제하지 않습니다.
+`--reset`은 프로젝트 디렉터리에서 파생한 이름으로 복원합니다. 프로젝트를 삭제하면 활성 작업공간을 보관하고, Paseo가 관리하는 작업 트리를 폐기하며, 프로젝트 디렉터리는 삭제하지 않은 채 Paseo에서 프로젝트를 제거합니다. 활성 작업공간에서 경고(예: 커밋되지 않은 변경 사항, 실행 중인 에이전트 또는 플러그인 가드)가 하나라도 발생하면 `project delete`는 아무것도 변경하지 않고 `PROJECT_REMOVE_BLOCKED`와 함께 종료 코드 `1`로 끝납니다. 그래도 제거하려면 `--force`를 전달하세요.
 
 로컬 데몬에서 `paseo project create [path]`은 기본적으로 현재 디렉터리를 사용하며 CLI 머신을 기준으로 상대 경로를 해석합니다. 전역 `--host` 옵션 또는 `PASEO_HOST`를 사용할 때는 대상 데몬이 접근할 수 있는 경로를 지정하세요.
 
