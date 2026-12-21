@@ -1,59 +1,61 @@
 {
   "agent-profiles": [
     "agent-profiles",
-    "create-a-profile",
+    "create-an-agent-profile",
     "apply-settings-in-one-click",
-    "guide-delegation-with-notes"
+    "guide-delegation-with-notes",
+    "use-a-custom-mode"
   ],
-  "browser-tools": [
-    "browser-tools",
-    "tabs",
-    "reading-the-page",
-    "interacting",
-    "navigation",
-    "scripting",
-    "errors"
-  ],
-  "browser-when": [
-    "when-to-use"
+  "agent-profiles.zh-CN": [
+    "agent-profiles",
+    "create-an-agent-profile",
+    "apply-settings-in-one-click",
+    "guide-delegation-with-notes",
+    "use-a-custom-mode"
   ],
   "browser": [
-    "browser-automation",
+    "browser",
     "enabling",
-    "desktop-only-for-now",
-    "how-an-agent-sees-a-page",
-    "architecture",
-    "security"
+    "desktop-only-architecture",
+    "how-an-agent-inspects-and-drives-a-page",
+    "security-boundaries",
+    "when-to-use-the-paseo-browser"
+  ],
+  "browser.zh-CN": [
+    "browser",
+    "enabling",
+    "desktop-only-architecture",
+    "how-an-agent-inspects-and-drives-a-page",
+    "security-boundaries",
+    "when-to-use-the-paseo-browser"
   ],
   "cli": [
-    "cli-reference",
-    "quick-reference",
-    "account-usage",
-    "usage-in-scripts",
-    "connected-hosts",
-    "provider-diagnostics",
-    "running-agents",
-    "projects",
-    "workspaces",
-    "terminals",
-    "workspace-scripts",
-    "plugins",
-    "listing-agents",
-    "streaming-output",
-    "sending-messages",
-    "viewing-logs",
-    "waiting-for-agents",
-    "schedules",
-    "permissions",
-    "agent-modes",
-    "daemon-management",
-    "foreground-deployments-and-migration",
-    "select-one-daemon",
-    "hub",
-    "connecting-to-a-remote-daemon",
-    "multi-agent-workflows",
-    "output-formats",
-    "global-options"
+    "the-cli",
+    "context-and-targets",
+    "selecting-a-daemon",
+    "workspace-placement",
+    "resolving-ids",
+    "machine-readable-output-and-scripting",
+    "exit-codes",
+    "common-workflows",
+    "run-an-agent-and-wait-for-completion",
+    "launch-work-in-an-isolated-worktree",
+    "target-a-remote-host-over-ssh",
+    "schedule-a-recurring-task-and-manage-access"
+  ],
+  "cli.zh-CN": [
+    "the-cli",
+    "context-and-targets",
+    "selecting-a-daemon",
+    "workspace-placement",
+    "resolving-ids",
+    "machine-readable-output-and-scripting",
+    "exit-codes",
+    "common-workflows",
+    "run-an-agent-and-wait-for-completion",
+    "launch-work-in-an-isolated-worktree",
+    "target-a-remote-host-over-ssh",
+    "schedule-a-recurring-task-and-manage-access"
   ],
   "community": [
     "related-projects",
@@ -61,56 +63,45 @@
     "tools-and-integrations",
     "hosting-and-infrastructure"
   ],
+  "community.zh-CN": [
+    "related-projects",
+    "plugins",
+    "tools-and-integrations",
+    "hosting-and-infrastructure"
+  ],
   "configuration": [
     "configuration",
-    "where-config-lives",
+    "where-configuration-lives",
     "precedence",
-    "example",
+    "minimal-example",
     "apply-changes",
+    "common-settings",
     "listen-addresses",
-    "agent-providers",
-    "idle-runtimes",
+    "agent-providers-and-idle-runtimes",
     "worktrees",
-    "voice",
-    "bundled-web-ui",
-    "logging",
     "password-authentication",
-    "connecting-with-a-password",
-    "relay",
-    "common-env-vars",
-    "schema"
+    "bundled-web-ui-logging-and-voice",
+    "metadata-generation",
+    "model-selection",
+    "host-wide-instructions",
+    "per-project-instructions"
   ],
-  "connectivity": [
-    "connectivity",
-    "ssh",
-    "paseo-relay",
-    "enable-relay-from-paseo-desktop",
-    "enable-relay-from-the-cli",
-    "tailscale",
-    "troubleshooting"
-  ],
-  "custom-providers": [
-    "custom-providers",
-    "provider-options",
-    "extending-a-first-class-provider",
-    "zai-glm-coding-plan",
-    "alibaba-cloud-qwen-coding-plan",
-    "multiple-profiles",
-    "custom-binary",
-    "acp-providers",
-    "adding-or-relabeling-models",
-    "disabling-a-provider",
-    "full-reference"
-  ],
-  "docker": [
-    "docker",
-    "what-the-image-includes",
-    "docker-compose",
-    "install-agent-clis",
-    "volumes",
-    "reverse-proxy",
-    "security",
-    "troubleshooting"
+  "configuration.zh-CN": [
+    "configuration",
+    "where-configuration-lives",
+    "precedence",
+    "minimal-example",
+    "apply-changes",
+    "common-settings",
+    "listen-addresses",
+    "agent-providers-and-idle-runtimes",
+    "worktrees",
+    "password-authentication",
+    "bundled-web-ui-logging-and-voice",
+    "metadata-generation",
+    "model-selection",
+    "host-wide-instructions",
+    "per-project-instructions"
   ],
   "hub/activity": [
     "hub-activity",
@@ -118,7 +109,23 @@
     "nothing-happened-when-an-event-arrived",
     "webhook-and-schedule-runs"
   ],
+  "hub/activity.zh-CN": [
+    "hub-activity",
+    "where-to-look",
+    "nothing-happened-when-an-event-arrived",
+    "webhook-and-schedule-runs"
+  ],
   "hub/api": [
+    "hub-public-api",
+    "api-reference",
+    "authentication",
+    "trigger-list-validation-and-installation",
+    "webhook-secrets",
+    "manual-run-dispatch",
+    "daemon-enrollment",
+    "keys-and-audit-trails"
+  ],
+  "hub/api.zh-CN": [
     "hub-public-api",
     "api-reference",
     "authentication",
@@ -136,7 +143,21 @@
     "open-in-paseo-links",
     "security-boundaries"
   ],
+  "hub/concepts.zh-CN": [
+    "how-hub-works",
+    "core-concepts",
+    "from-event-to-agent",
+    "authoring-and-validation",
+    "open-in-paseo-links",
+    "security-boundaries"
+  ],
   "hub/configuration/index": [
+    "hub-configuration",
+    "generated-starter-trigger",
+    "startup-timeout",
+    "deploy-from-the-cli"
+  ],
+  "hub/configuration/index.zh-CN": [
     "hub-configuration",
     "generated-starter-trigger",
     "startup-timeout",
@@ -153,7 +174,27 @@
     "output-capabilities",
     "tools-github-and-environment"
   ],
+  "hub/configuration/reference.zh-CN": [
+    "trigger-yaml-reference",
+    "top-level-fields",
+    "event-definitions-on",
+    "target-and-worktree",
+    "agent-selection",
+    "agent-continuation",
+    "prompt-context-and-title",
+    "output-capabilities",
+    "tools-github-and-environment"
+  ],
   "hub/daemons": [
+    "daemons-in-hub",
+    "connect-a-daemon",
+    "grant-execution-permission",
+    "target-a-daemon-from-a-trigger",
+    "provider-discovery",
+    "recovery-and-ownership",
+    "daemon-status"
+  ],
+  "hub/daemons.zh-CN": [
     "daemons-in-hub",
     "connect-a-daemon",
     "grant-execution-permission",
@@ -175,7 +216,27 @@
     "does-logging-out-disconnect-my-daemon",
     "can-i-use-hub-without-github"
   ],
+  "hub/faq.zh-CN": [
+    "hub-faq",
+    "do-i-need-hub-to-use-paseo",
+    "which-agent-providers-can-hub-run",
+    "where-do-triggers-live",
+    "can-one-organization-connect-multiple-github-linear-slack-or-discord-workspaces",
+    "who-can-trigger-an-agent",
+    "can-an-agent-reply-back-to-github-linear-slack-or-discord",
+    "can-a-schedule-or-webhook-post-to-slack-or-discord",
+    "what-happens-when-a-daemon-is-offline",
+    "does-logging-out-disconnect-my-daemon",
+    "can-i-use-hub-without-github"
+  ],
   "hub/github": [
+    "github-access",
+    "fields",
+    "agent-environment",
+    "continuation-and-token-lifecycle",
+    "other-connection-values"
+  ],
+  "hub/github.zh-CN": [
     "github-access",
     "fields",
     "agent-environment",
@@ -185,13 +246,31 @@
   "hub/hosted": [
     "hosted-hub"
   ],
+  "hub/hosted.zh-CN": [
+    "hosted-hub"
+  ],
   "hub/index": [
     "hub",
     "what-lives-in-your-repository",
     "reading-order",
     "hosted-or-self-hosted"
   ],
+  "hub/index.zh-CN": [
+    "hub",
+    "what-lives-in-your-repository",
+    "reading-order",
+    "hosted-or-self-hosted"
+  ],
   "hub/quickstart": [
+    "hub-quickstart",
+    "1-start-hub",
+    "2-connect-slack",
+    "3-connect-your-machine",
+    "4-create-the-starter-trigger",
+    "5-mention-the-bot",
+    "next"
+  ],
+  "hub/quickstart.zh-CN": [
     "hub-quickstart",
     "1-start-hub",
     "2-connect-slack",
@@ -210,12 +289,34 @@
     "provider-native-controls",
     "review-checklist"
   ],
+  "hub/security.zh-CN": [
+    "hub-security",
+    "choose-daemon-authority",
+    "treat-external-input-as-untrusted",
+    "protect-trigger-and-deployment-authority",
+    "scope-replies-github-and-integration-tools",
+    "open-in-paseo-link-privacy",
+    "provider-native-controls",
+    "review-checklist"
+  ],
   "hub/self-hosting/discord-app": [
     "discord-for-hub",
     "set-up-the-discord-app",
     "configure-from-environment"
   ],
+  "hub/self-hosting/discord-app.zh-CN": [
+    "discord-for-hub",
+    "set-up-the-discord-app",
+    "configure-from-environment"
+  ],
   "hub/self-hosting/github-app": [
+    "github-for-hub",
+    "public-url-requirements",
+    "subscribe-to-github-events",
+    "connect-repositories",
+    "configure-from-environment"
+  ],
+  "hub/self-hosting/github-app.zh-CN": [
     "github-for-hub",
     "public-url-requirements",
     "subscribe-to-github-events",
@@ -234,12 +335,35 @@
     "fly",
     "upgrades"
   ],
+  "hub/self-hosting/index.zh-CN": [
+    "self-hosting-hub",
+    "local-data",
+    "public-addresses",
+    "postgresql",
+    "app-configuration",
+    "bootstrap-from-environment",
+    "docker-compose",
+    "https-with-caddy",
+    "fly",
+    "upgrades"
+  ],
   "hub/self-hosting/linear-app": [
     "linear-for-hub",
     "set-up-the-linear-app",
     "configure-from-environment"
   ],
+  "hub/self-hosting/linear-app.zh-CN": [
+    "linear-for-hub",
+    "set-up-the-linear-app",
+    "configure-from-environment"
+  ],
   "hub/self-hosting/slack-app": [
+    "slack-for-hub",
+    "set-up-socket-mode",
+    "use-webhooks",
+    "configure-from-environment"
+  ],
+  "hub/self-hosting/slack-app.zh-CN": [
     "slack-for-hub",
     "set-up-socket-mode",
     "use-webhooks",
@@ -252,13 +376,36 @@
     "available-hub-mcp-tools",
     "enforcement-and-behavior"
   ],
+  "hub/tools.zh-CN": [
+    "integration-tools",
+    "configure-in-the-dashboard-or-yaml",
+    "grant-fields",
+    "available-hub-mcp-tools",
+    "enforcement-and-behavior"
+  ],
   "hub/triggers/discord": [
     "discord-triggers",
     "filters-and-prompt-text",
     "replies-and-continuation",
     "find-your-discord-ids"
   ],
+  "hub/triggers/discord.zh-CN": [
+    "discord-triggers",
+    "filters-and-prompt-text",
+    "replies-and-continuation",
+    "find-your-discord-ids"
+  ],
   "hub/triggers/github": [
+    "github-triggers",
+    "triage-new-issues",
+    "review-pull-requests",
+    "respond-to-comments",
+    "start-work-on-a-label",
+    "supported-events",
+    "filters",
+    "replies-and-github-tokens"
+  ],
+  "hub/triggers/github.zh-CN": [
     "github-triggers",
     "triage-new-issues",
     "review-pull-requests",
@@ -279,7 +426,26 @@
     "when-two-triggers-match",
     "replying-and-open-in-paseo-links"
   ],
+  "hub/triggers/index.zh-CN": [
+    "triggers",
+    "choose-the-agent-in-hub",
+    "saving-checks-the-agent-against-the-daemon",
+    "continue-the-same-agent",
+    "events",
+    "filters",
+    "pinning-a-connection",
+    "when-two-triggers-match",
+    "replying-and-open-in-paseo-links"
+  ],
   "hub/triggers/linear": [
+    "linear-triggers",
+    "supported-events",
+    "respond-to-issue-comments",
+    "start-work-when-an-issue-enters-scope",
+    "filters-and-linear-uuids",
+    "context-and-replies"
+  ],
+  "hub/triggers/linear.zh-CN": [
     "linear-triggers",
     "supported-events",
     "respond-to-issue-comments",
@@ -294,7 +460,20 @@
     "recurrence-rules",
     "timing-overlap-and-recovery"
   ],
+  "hub/triggers/schedules.zh-CN": [
+    "scheduled-triggers",
+    "create-a-schedule-in-the-dashboard",
+    "author-a-schedule-in-yaml",
+    "recurrence-rules",
+    "timing-overlap-and-recovery"
+  ],
   "hub/triggers/slack": [
+    "slack-triggers",
+    "filters-and-prompt-text",
+    "replies-and-continuation",
+    "find-your-slack-ids"
+  ],
+  "hub/triggers/slack.zh-CN": [
     "slack-triggers",
     "filters-and-prompt-text",
     "replies-and-continuation",
@@ -308,44 +487,72 @@
     "request-limits-and-responses",
     "how-the-payload-reaches-the-agent"
   ],
+  "hub/triggers/webhooks.zh-CN": [
+    "inbound-webhooks",
+    "create-a-webhook-trigger",
+    "create-or-rotate-the-webhook-secret",
+    "send-a-webhook-request",
+    "request-limits-and-responses",
+    "how-the-payload-reaches-the-agent"
+  ],
   "index": [
-    "getting-started",
-    "desktop-app-recommended",
-    "server-cli",
+    "what-is-paseo",
+    "what-paseo-does",
+    "client-and-server",
+    "core-concepts"
+  ],
+  "index.zh-CN": [
+    "what-is-paseo",
+    "what-paseo-does",
+    "client-and-server",
+    "core-concepts"
+  ],
+  "installation": [
+    "installation",
+    "desktop-app",
+    "mobile-app",
+    "server-and-cli",
     "docker",
-    "where-next",
-    "prerequisites"
+    "prerequisites",
+    "updates-and-release-channels",
+    "going-back-to-stable"
+  ],
+  "installation.zh-CN": [
+    "installation",
+    "desktop-app",
+    "mobile-app",
+    "server-and-cli",
+    "docker",
+    "prerequisites",
+    "updates-and-release-channels",
+    "going-back-to-stable"
   ],
   "mcp": [
-    "mcp-reference",
-    "configuration",
+    "mcp-server",
+    "built-in-paseo-tools",
     "limit-paseo-tools-by-provider",
-    "connect-other-mcp-clients",
-    "tokens",
-    "oauth",
-    "mental-model",
-    "tools",
-    "agents",
-    "workspaces",
-    "workspace-scripts",
-    "terminals",
-    "schedules-and-heartbeats",
-    "agent-profiles",
-    "providers",
-    "permissions",
-    "browser",
-    "voice"
+    "external-mcp-server",
+    "isolated-ephemeral-tunnel-and-custom-url",
+    "authentication",
+    "access-presets",
+    "connect-a-client"
   ],
-  "metadata-generation": [
-    "metadata-generation",
-    "how-a-model-is-chosen",
-    "choose-a-model",
-    "configure-a-custom-fallback-order",
-    "host-wide-instructions",
-    "per-project-instructions"
+  "mcp.zh-CN": [
+    "mcp-server",
+    "built-in-paseo-tools",
+    "limit-paseo-tools-by-provider",
+    "external-mcp-server",
+    "isolated-ephemeral-tunnel-and-custom-url",
+    "authentication",
+    "access-presets",
+    "connect-a-client"
   ],
-  "orchestration-workflows": [
-    "common-orchestration-workflows",
+  "orchestration": [
+    "orchestration",
+    "get-started",
+    "built-in-paseo-tools",
+    "cli",
+    "pick-settings-once-with-agent-profiles",
     "send-work-to-a-different-model",
     "fan-out-research",
     "parallelize-edits-without-collisions",
@@ -356,28 +563,453 @@
     "keep-an-agent-working-with-a-heartbeat",
     "where-the-work-appears"
   ],
-  "orchestration": [
+  "orchestration.zh-CN": [
     "orchestration",
-    "what-your-agents-can-do",
     "get-started",
-    "built-in-paseo-tools-mcp",
+    "built-in-paseo-tools",
     "cli",
-    "pick-settings-once-with-profiles",
-    "go-further"
+    "pick-settings-once-with-agent-profiles",
+    "send-work-to-a-different-model",
+    "fan-out-research",
+    "parallelize-edits-without-collisions",
+    "implement-then-review",
+    "send-a-prompt-to-another-agent",
+    "check-redirect-or-continue-work",
+    "work-on-another-machine",
+    "keep-an-agent-working-with-a-heartbeat",
+    "where-the-work-appears"
   ],
-  "parallel-development": [
-    "run-parallel-tasks",
-    "start-two-tasks",
-    "review-each-change",
-    "run-and-test-the-app",
-    "choose-what-to-merge",
-    "let-an-agent-coordinate-the-tasks"
+  "plugins/index": [
+    "plugin-quickstart",
+    "create-a-plugin",
+    "install-and-try-it",
+    "add-a-workspace-panel",
+    "edit-and-reload",
+    "install-a-published-plugin",
+    "read-backend-logs",
+    "next"
   ],
-  "plugins/hooks": [
-    "plugin-hooks",
+  "plugins/index.zh-CN": [
+    "plugin-quickstart",
+    "create-a-plugin",
+    "install-and-try-it",
+    "add-a-workspace-panel",
+    "edit-and-reload",
+    "install-a-published-plugin",
+    "read-backend-logs",
+    "next"
+  ],
+  "plugins/providers": [
+    "provider-plugins",
+    "register-a-direct-provider",
+    "launch-the-provider-cli",
+    "run-sessions-behind-a-launch-wrap",
+    "return-models-modes-and-thinking-options",
+    "stop-a-request-paseo-cancels",
+    "open-a-session",
+    "complete-the-first-prompt",
+    "add-composer-controls-for-provider-options",
+    "add-persistence-and-replay",
+    "add-commands-and-steering",
+    "permit-idle-runtime-cleanup",
+    "publish-timeline-items",
+    "report-metrics",
+    "report-installation-and-updates",
+    "help-users-fix-problems",
+    "adapt-an-acp-agent",
+    "test-and-publish"
+  ],
+  "plugins/providers.zh-CN": [
+    "provider-plugins",
+    "register-a-direct-provider",
+    "launch-the-provider-cli",
+    "run-sessions-behind-a-launch-wrap",
+    "return-models-modes-and-thinking-options",
+    "stop-a-request-paseo-cancels",
+    "open-a-session",
+    "complete-the-first-prompt",
+    "add-composer-controls-for-provider-options",
+    "add-persistence-and-replay",
+    "add-commands-and-steering",
+    "permit-idle-runtime-cleanup",
+    "publish-timeline-items",
+    "report-metrics",
+    "report-installation-and-updates",
+    "help-users-fix-problems",
+    "adapt-an-acp-agent",
+    "test-and-publish"
+  ],
+  "plugins/publishing": [
+    "publishing-plugins",
+    "your-listing-page",
+    "other-languages",
+    "icons-and-screenshots",
+    "funding-links",
+    "publish-on-npm",
+    "1-set-package-identity",
+    "2-lock-installed-dependencies",
+    "3-check-the-package-and-publish",
+    "share-through-github-or-git",
+    "plugin-registry",
+    "plugins-with-a-build-step",
+    "private-npm-packages"
+  ],
+  "plugins/publishing.zh-CN": [
+    "publishing-plugins",
+    "your-listing-page",
+    "other-languages",
+    "icons-and-screenshots",
+    "funding-links",
+    "publish-on-npm",
+    "1-set-package-identity",
+    "2-lock-installed-dependencies",
+    "3-check-the-package-and-publish",
+    "share-through-github-or-git",
+    "plugin-registry",
+    "plugins-with-a-build-step",
+    "private-npm-packages"
+  ],
+  "plugins/sidebar-views": [
+    "sidebar-views",
+    "register-a-view",
+    "query-refs-read-each-row",
+    "list-terminals",
+    "act-on-a-ref",
+    "keep-layout-choices-on-the-device",
+    "match-the-apps-density"
+  ],
+  "plugins/sidebar-views.zh-CN": [
+    "sidebar-views",
+    "register-a-view",
+    "query-refs-read-each-row",
+    "list-terminals",
+    "act-on-a-ref",
+    "keep-layout-choices-on-the-device",
+    "match-the-apps-density"
+  ],
+  "providers/antigravity": [
+    "antigravity",
+    "getting-started",
+    "permissions",
+    "sign-in-and-terms",
+    "usage",
+    "sessions-and-tools",
+    "troubleshooting",
+    "new-models-are-missing",
+    "paseo-shows-different-models-than-agy-models"
+  ],
+  "providers/antigravity.zh-CN": [
+    "antigravity",
+    "getting-started",
+    "permissions",
+    "sign-in-and-terms",
+    "usage",
+    "sessions-and-tools",
+    "troubleshooting",
+    "new-models-are-missing",
+    "paseo-shows-different-models-than-agy-models"
+  ],
+  "providers/claude-code": [
+    "claude-code",
+    "getting-started",
+    "does-claude-code-cost-extra-in-paseo",
+    "use-claude-code-in-the-paseo-terminal",
+    "see-also"
+  ],
+  "providers/claude-code.zh-CN": [
+    "claude-code",
+    "getting-started",
+    "does-claude-code-cost-extra-in-paseo",
+    "use-claude-code-in-the-paseo-terminal",
+    "see-also"
+  ],
+  "providers/codex": [
+    "codex",
+    "getting-started",
+    "does-codex-cost-extra-in-paseo",
+    "codex-is-missing-in-paseo",
+    "use-codex-in-the-paseo-terminal",
+    "see-also"
+  ],
+  "providers/codex.zh-CN": [
+    "codex",
+    "getting-started",
+    "does-codex-cost-extra-in-paseo",
+    "codex-is-missing-in-paseo",
+    "use-codex-in-the-paseo-terminal",
+    "see-also"
+  ],
+  "providers/custom": [
+    "custom-providers",
+    "provider-options",
+    "extending-a-built-in-provider",
+    "zai-glm-coding-plan",
+    "alibaba-cloud-qwen-coding-plan",
+    "multiple-profiles",
+    "custom-binary",
+    "acp-providers",
+    "adding-or-relabeling-models",
+    "disabling-a-provider",
+    "full-reference"
+  ],
+  "providers/custom.zh-CN": [
+    "custom-providers",
+    "provider-options",
+    "extending-a-built-in-provider",
+    "zai-glm-coding-plan",
+    "alibaba-cloud-qwen-coding-plan",
+    "multiple-profiles",
+    "custom-binary",
+    "acp-providers",
+    "adding-or-relabeling-models",
+    "disabling-a-provider",
+    "full-reference"
+  ],
+  "providers/fx": [
+    "fx",
+    "getting-started",
+    "models-and-permissions"
+  ],
+  "providers/fx.zh-CN": [
+    "fx",
+    "getting-started",
+    "models-and-permissions"
+  ],
+  "providers/github-copilot": [
+    "github-copilot",
+    "getting-started",
+    "modes"
+  ],
+  "providers/github-copilot.zh-CN": [
+    "github-copilot",
+    "getting-started",
+    "modes"
+  ],
+  "providers/hoplite": [
+    "hoplite",
+    "getting-started",
+    "projects-and-the-cloud-workspace"
+  ],
+  "providers/hoplite.zh-CN": [
+    "hoplite",
+    "getting-started",
+    "projects-and-the-cloud-workspace"
+  ],
+  "providers/index": [
+    "providers",
+    "how-providers-work",
+    "native-providers",
+    "acp-catalog-agents"
+  ],
+  "providers/index.zh-CN": [
+    "providers",
+    "how-providers-work",
+    "native-providers",
+    "acp-catalog-agents"
+  ],
+  "providers/mistral-vibe": [
+    "mistral-vibe",
+    "getting-started",
+    "sign-in-and-custom-providers",
+    "modes",
+    "sessions-and-tools",
+    "usage",
+    "if-you-added-vibe-from-the-acp-catalog",
+    "troubleshooting"
+  ],
+  "providers/mistral-vibe.zh-CN": [
+    "mistral-vibe",
+    "getting-started",
+    "sign-in-and-custom-providers",
+    "modes",
+    "sessions-and-tools",
+    "usage",
+    "if-you-added-vibe-from-the-acp-catalog",
+    "troubleshooting"
+  ],
+  "providers/muse-code": [
+    "muse-code",
+    "getting-started",
+    "modes-and-skills",
+    "provider-options",
+    "limitations-in-muse-141"
+  ],
+  "providers/muse-code.zh-CN": [
+    "muse-code",
+    "getting-started",
+    "modes-and-skills",
+    "provider-options",
+    "limitations-in-muse-141"
+  ],
+  "providers/omp": [
+    "oh-my-pi",
+    "getting-started",
+    "permission-modes",
+    "tools-subagents-and-sessions"
+  ],
+  "providers/omp.zh-CN": [
+    "oh-my-pi",
+    "getting-started",
+    "permission-modes",
+    "tools-subagents-and-sessions"
+  ],
+  "providers/opencode": [
+    "opencode",
+    "getting-started",
+    "modes",
+    "add-a-global-coordinator",
+    "see-also"
+  ],
+  "providers/opencode.zh-CN": [
+    "opencode",
+    "getting-started",
+    "modes",
+    "add-a-global-coordinator",
+    "see-also"
+  ],
+  "providers/pi": [
+    "pi",
+    "getting-started",
+    "modes-and-sessions",
+    "timeouts",
+    "see-also"
+  ],
+  "providers/pi.zh-CN": [
+    "pi",
+    "getting-started",
+    "modes-and-sessions",
+    "timeouts",
+    "see-also"
+  ],
+  "reference/cli": [
+    "cli-commands",
+    "agents",
+    "workspaces-projects-and-scripts",
+    "schedules-and-heartbeats",
+    "daemon-and-server",
+    "connected-hosts-and-access",
+    "providers-usage-and-plugins",
+    "hub",
+    "global-options"
+  ],
+  "reference/cli.zh-CN": [
+    "cli-命令",
+    "agents",
+    "workspaces-projects-and-scripts",
+    "schedules-and-heartbeats",
+    "daemon-and-server",
+    "connected-hosts-and-access",
+    "providers-usage-and-plugins",
+    "hub",
+    "global-options"
+  ],
+  "reference/configuration": [
+    "configuration-reference",
+    "configjson",
+    "top-level-fields",
+    "daemon",
+    "worktrees",
+    "agents",
+    "features",
+    "log",
+    "reloadable-settings",
+    "applied-live-by-paseo-reload",
+    "require-restart",
+    "paseojson",
+    "paseojson-schema",
+    "injected-script-and-worktree-env",
+    "environment-variables",
+    "daemon-and-cli-targeting",
+    "deployment-daemon-overrides",
+    "speech-and-voice",
+    "hub-cli",
+    "injected-runtime-context"
+  ],
+  "reference/configuration.zh-CN": [
+    "configuration-reference",
+    "configjson",
+    "top-level-fields",
+    "daemon",
+    "worktrees",
+    "agents",
+    "features",
+    "log",
+    "reloadable-settings",
+    "applied-live-by-paseo-reload",
+    "require-restart",
+    "paseojson",
+    "paseojson-schema",
+    "injected-script-and-worktree-env",
+    "environment-variables",
+    "daemon-and-cli-targeting",
+    "deployment-daemon-overrides",
+    "speech-and-voice",
+    "hub-cli",
+    "injected-runtime-context"
+  ],
+  "reference/mcp": [
+    "mcp-tools",
+    "hosts-providers-and-profiles",
+    "workspaces",
+    "agents",
+    "permissions",
+    "workspace-scripts",
+    "terminals",
+    "schedules-and-heartbeats",
+    "change-requests",
+    "voice",
+    "browser-tools"
+  ],
+  "reference/mcp.zh-CN": [
+    "mcp-工具",
+    "hosts-providers-and-profiles",
+    "workspaces",
+    "agents",
+    "permissions",
+    "workspace-scripts",
+    "terminals",
+    "schedules-and-heartbeats",
+    "change-requests",
+    "voice",
+    "browser-tools"
+  ],
+  "reference/plugins": [
+    "plugin-api",
+    "connected-hosts",
+    "project-files",
+    "requirements",
+    "runtime-entries",
+    "runtime-translations",
+    "runtime-modules",
+    "client-runtime",
+    "cross-platform-rules",
+    "uncaught-errors",
+    "play-audio",
+    "external-links-and-workspace-browsers",
+    "externallink-props",
+    "open-a-workspace-browser",
+    "errors-and-refusal",
+    "server-runtime",
+    "providers",
+    "provider-installation",
+    "provider-troubleshooting",
+    "usage-sources",
+    "worktree-managers",
+    "tunnel-providers",
+    "authentication-sources",
+    "credential-formats-and-acquisition",
+    "present-steps-and-save",
+    "public-lifecycle-and-ownership",
+    "provider-linkage-and-trust",
+    "entry-point-and-cleanup",
+    "notifications",
+    "send-input-and-limits",
+    "suppressed-notifications",
+    "handle-notification-taps-on-the-client",
+    "hooks",
     "naming-and-timing",
     "return-early-from-a-waiting-hook",
-    "hooks",
+    "hook-list",
     "shared-payloads",
     "metadata",
     "launch-wraps",
@@ -411,99 +1043,7 @@
     "ordering-and-returned-values",
     "context-and-cleanup",
     "complete-examples",
-    "renamed-hooks"
-  ],
-  "plugins/index": [
-    "plugin-quickstart",
-    "create-a-plugin",
-    "install-and-try-it",
-    "add-a-workspace-panel",
-    "edit-and-reload",
-    "install-a-published-plugin",
-    "read-backend-logs",
-    "next"
-  ],
-  "plugins/migration": [
-    "migrate-a-plugin-to-runtime-entries",
-    "1-classify-the-existing-code",
-    "2-rename-files-and-directories",
-    "3-move-every-registration",
-    "panel-props-in-013",
-    "composer-pills",
-    "4-separate-imports",
-    "ui-imports-in-v013",
-    "provider-options-in-v015",
-    "turn-history-in-v016",
-    "openpanel-in-v018",
-    "5-recognize-half-migration-errors",
-    "6-worked-example-plugin-exampleslocal-plugin",
-    "7-declare-the-paseo-requirement",
-    "8-verify-the-migration"
-  ],
-  "plugins/providers": [
-    "build-a-provider-plugin",
-    "register-a-direct-provider",
-    "launch-the-provider-cli",
-    "run-sessions-behind-a-launch-wrap",
-    "return-models-modes-and-thinking-options",
-    "stop-a-request-paseo-cancels",
-    "open-a-session",
-    "complete-the-first-prompt",
-    "add-composer-controls-for-provider-options",
-    "add-persistence-and-replay",
-    "add-commands-and-steering",
-    "permit-idle-runtime-cleanup",
-    "publish-timeline-items",
-    "report-metrics",
-    "report-installation-and-updates",
-    "help-users-fix-problems",
-    "adapt-an-acp-agent",
-    "test-and-publish"
-  ],
-  "plugins/publishing": [
-    "publish-a-plugin",
-    "your-listing-page",
-    "other-languages",
-    "icons-and-screenshots",
-    "funding-links",
-    "publish-on-npm",
-    "1-set-package-identity",
-    "2-lock-installed-dependencies",
-    "3-check-the-package-and-publish",
-    "share-through-github-or-git",
-    "plugin-registry",
-    "plugins-with-a-build-step",
-    "private-npm-packages"
-  ],
-  "plugins/reference": [
-    "plugin-reference",
-    "connected-hosts",
-    "project-files",
-    "requirements",
-    "runtime-entries",
-    "runtime-translations",
-    "runtime-modules",
-    "client-runtime",
-    "cross-platform-rules",
-    "uncaught-errors",
-    "play-audio",
-    "external-links-and-workspace-browsers",
-    "externallink-props",
-    "open-a-workspace-browser",
-    "errors-and-refusal",
-    "server-runtime",
-    "providers",
-    "provider-installation",
-    "provider-troubleshooting",
-    "usage-sources",
-    "worktree-managers",
-    "tunnel-providers",
-    "entry-point-and-cleanup",
-    "notifications",
-    "send-input-and-limits",
-    "suppressed-notifications",
-    "handle-notification-taps-on-the-client",
-    "lifecycle-hooks",
+    "renamed-hooks",
     "sidebar-views",
     "screens-and-sidebar-items",
     "sidebar-items",
@@ -581,99 +1121,157 @@
     "required-plugins",
     "load-failures"
   ],
-  "plugins/sidebar-views": [
-    "build-a-sidebar-view",
-    "register-a-view",
-    "query-refs-read-each-row",
-    "list-terminals",
-    "act-on-a-ref",
-    "keep-layout-choices-on-the-device",
-    "match-the-apps-density"
-  ],
-  "providers": [
+  "reference/plugins.zh-CN": [
+    "plugin-api",
+    "connected-hosts",
+    "project-files",
+    "requirements",
+    "runtime-entries",
+    "runtime-translations",
+    "runtime-modules",
+    "client-runtime",
+    "cross-platform-rules",
+    "uncaught-errors",
+    "play-audio",
+    "external-links-and-workspace-browsers",
+    "externallink-props",
+    "open-a-workspace-browser",
+    "errors-and-refusal",
+    "server-runtime",
     "providers",
-    "mental-model",
-    "native-support-and-acp-agents",
-    "where-to-go-next"
+    "provider-installation",
+    "provider-troubleshooting",
+    "usage-sources",
+    "worktree-managers",
+    "tunnel-providers",
+    "authentication-sources",
+    "credential-formats-and-acquisition",
+    "present-steps-and-save",
+    "public-lifecycle-and-ownership",
+    "provider-linkage-and-trust",
+    "entry-point-and-cleanup",
+    "notifications",
+    "send-input-and-limits",
+    "suppressed-notifications",
+    "handle-notification-taps-on-the-client",
+    "hooks",
+    "naming-and-timing",
+    "return-early-from-a-waiting-hook",
+    "hook-list",
+    "shared-payloads",
+    "metadata",
+    "launch-wraps",
+    "workspacecreatebefore",
+    "choose-workspace-isolation",
+    "workspacecreateafter",
+    "workspacearchivebefore",
+    "workspacearchiveafter",
+    "worktreecreatebefore",
+    "worktreecreateafter",
+    "terminalcreatebefore",
+    "commandrunbefore",
+    "agentcreatebefore",
+    "change-saved-configuration",
+    "agentcreateafter",
+    "agentopenbefore",
+    "run-the-harness-behind-a-launch-wrap",
+    "append-instructions-on-every-session-opening",
+    "inject-environment-variables-on-every-session-opening",
+    "inject-mcp-servers",
+    "attach-tools-to-agents",
+    "agentcloseafter",
+    "agentarchiveafter",
+    "agentturnbefore",
+    "agentturnafter",
+    "send-a-follow-up-when-a-turn-ends",
+    "agentpermissionbefore",
+    "answer-a-permission-request",
+    "agentpermissionafter",
+    "background-agents",
+    "ordering-and-returned-values",
+    "context-and-cleanup",
+    "complete-examples",
+    "renamed-hooks",
+    "sidebar-views",
+    "screens-and-sidebar-items",
+    "sidebar-items",
+    "several-rows-in-one-item",
+    "add-and-remove-items-at-runtime",
+    "workspace-row-badge-items",
+    "host-ui",
+    "markdown",
+    "agent-chat",
+    "modal",
+    "scrolling",
+    "copy-and-paste",
+    "toasts",
+    "icons",
+    "svg-rules",
+    "ship-svg-markup",
+    "render-an-icon",
+    "chat-footer-items",
+    "timeline-items",
+    "append-a-timeline-row-from-the-daemon",
+    "theme-and-layout",
+    "contribute-a-theme",
+    "settings-screens",
+    "named-ui-components",
+    "persisted-values",
+    "workspace-panels",
+    "workspace-layout",
+    "open-and-arrange-tabs",
+    "panel-ids",
+    "read-the-layout",
+    "phones-and-touch-tablets",
+    "arrange-what-you-create",
+    "file-panels",
+    "file-panel-props",
+    "read-the-file",
+    "edit-the-file",
+    "selection-and-open-with",
+    "documentframe",
+    "version-requirement-and-examples",
+    "htmlframe",
+    "command-center-items",
+    "actions",
+    "add-an-action",
+    "bind-keys",
+    "handle-an-action",
+    "show-the-keys",
+    "run-an-action-from-the-command-center",
+    "slash-commands",
+    "header-buttons",
+    "composer-items",
+    "focus-a-composer",
+    "reach-a-composer-by-reference",
+    "new-workspace-items",
+    "composer-pills",
+    "declarative-composer-pills",
+    "imperative-composer-pills",
+    "button-descriptor",
+    "menu-entries",
+    "custom-icons-and-popover-content",
+    "updates-and-lifecycle",
+    "use-the-paseo-sdk",
+    "discover-hosts-and-target-another-host",
+    "add-plugin-specific-backend-behavior",
+    "subscriptions",
+    "handler-lifetime",
+    "bytes",
+    "several-streams-on-one-subscription",
+    "older-hosts",
+    "debug-backend-output",
+    "add-a-composer-attachment-source",
+    "hosts-and-lifecycle",
+    "plugin-sources",
+    "npm-installation-and-publishing",
+    "cli-reference",
+    "required-plugins",
+    "load-failures"
   ],
-  "schedules-chat": [
-    "schedules-from-chat"
-  ],
-  "schedules-cli": [
-    "schedules-from-the-cli",
-    "create",
-    "heartbeats",
-    "manage",
-    "cadence"
-  ],
-  "schedules": [
-    "schedules",
-    "what-its-for",
-    "ways-to-create-one",
-    "keep-run-workspaces"
-  ],
-  "sdk/agents": [
-    "agents-with-the-sdk",
-    "run-an-initial-prompt",
-    "keep-a-session-alive-for-follow-ups",
-    "find-agents-by-label",
-    "continue-an-agent-by-id",
-    "create-a-subagent",
-    "run-work-in-a-background-workspace",
-    "run-a-helper-as-a-background-agent",
-    "request-structured-output",
-    "read-the-current-state-of-an-agent",
-    "list-the-commands-a-session-loaded",
-    "archive-or-detach"
-  ],
-  "sdk/events": [
-    "sdk-events",
-    "follow-one-agents-status",
-    "follow-an-agents-background-work",
-    "follow-timeline-events",
-    "fetch-timeline-history",
-    "follow-workspace-updates",
-    "follow-provider-catalog-changes",
-    "older-daemons"
-  ],
-  "sdk/index": [
-    "typescript-sdk",
-    "start-a-daemon",
-    "run-an-agent"
-  ],
-  "sdk/provider-options": [
-    "provider-options",
-    "codex",
-    "claude",
-    "opencode",
-    "modes-and-options"
-  ],
-  "sdk/providers": [
-    "providers-with-the-sdk",
-    "configure-a-session",
-    "discover-installed-providers-and-models",
-    "select-a-discovered-model",
-    "discover-modes-thinking-levels-and-features",
-    "diagnose-an-unavailable-provider"
-  ],
-  "sdk/quickstart": [
-    "sdk-quickstart",
-    "connect",
-    "create-an-agent",
-    "wait-for-the-reply",
-    "disconnect",
-    "next"
-  ],
-  "sdk/recipes": [
-    "sdk-recipes",
-    "turn-an-issue-into-visible-work",
-    "run-parallel-reviewers",
-    "keep-a-resident-role-across-process-restarts",
-    "clean-up-temporary-agents"
-  ],
-  "sdk/reference": [
-    "sdk-api-reference",
-    "createpaseoclientconfig",
+  "reference/sdk": [
+    "typescript-sdk-api",
+    "createpaseoclient",
     "client-lifecycle",
     "clientagents",
     "tool-policy",
@@ -686,152 +1284,312 @@
     "clientproviders",
     "clientconfig",
     "clienthosts",
-    "errors-and-cleanup"
+    "errors-and-cleanup",
+    "provider-options",
+    "codex",
+    "claude",
+    "opencode",
+    "modes-and-options"
   ],
-  "sdk/workspaces": [
-    "workspaces-with-the-sdk",
+  "reference/sdk.zh-CN": [
+    "typescript-sdk-api",
+    "createpaseoclient",
+    "client-lifecycle",
+    "clientagents",
+    "tool-policy",
+    "agent-handle",
+    "timeline-handle",
+    "clientprojects",
+    "clientworkspaces",
+    "workspace-archive",
+    "clientterminals",
+    "clientproviders",
+    "clientconfig",
+    "clienthosts",
+    "errors-and-cleanup",
+    "provider-options",
+    "codex",
+    "claude",
+    "opencode",
+    "modes-and-options"
+  ],
+  "schedules": [
+    "schedules-heartbeats",
+    "schedules-vs-heartbeats",
+    "common-uses",
+    "create-and-manage-from-the-app-or-chat",
+    "create-and-manage-from-the-cli",
+    "cadence-and-time-zones",
+    "keep-run-workspaces"
+  ],
+  "schedules.zh-CN": [
+    "schedules-and-heartbeats",
+    "schedules-vs-heartbeats",
+    "common-uses",
+    "create-and-manage-from-the-app-or-chat",
+    "create-and-manage-from-the-cli",
+    "cadence-and-time-zones",
+    "keep-run-workspaces"
+  ],
+  "sdk/agents-and-workspaces": [
+    "agents-workspaces",
     "open-a-directory",
     "create-a-fresh-workspace",
     "start-an-agent-in-a-workspace",
+    "keep-a-session-alive-for-follow-ups",
+    "find-and-continue-existing-agents",
+    "create-a-subagent",
+    "run-work-in-a-background-workspace",
+    "run-a-helper-as-a-background-agent",
+    "request-structured-output",
+    "read-agent-state-and-commands",
     "start-a-terminal-in-a-workspace",
     "list-workspaces",
     "refresh-and-archive-a-handle"
   ],
-  "security": [
-    "security",
-    "architecture",
-    "relay-connections-recommended",
-    "how-it-works",
-    "why-the-relay-cant-attack-you",
-    "trust-model",
+  "sdk/agents-and-workspaces.zh-CN": [
+    "agents-and-workspaces",
+    "open-a-directory",
+    "create-a-fresh-workspace",
+    "start-an-agent-in-a-workspace",
+    "keep-a-session-alive-for-follow-ups",
+    "find-and-continue-existing-agents",
+    "create-a-subagent",
+    "run-work-in-a-background-workspace",
+    "run-a-helper-as-a-background-agent",
+    "request-structured-output",
+    "read-agent-state-and-commands",
+    "start-a-terminal-in-a-workspace",
+    "list-workspaces",
+    "refresh-and-archive-a-handle"
+  ],
+  "sdk/index": [
+    "typescript-sdk",
+    "requirements",
+    "install",
+    "connect",
+    "create-an-agent",
+    "wait-for-the-reply",
+    "disconnect",
+    "next"
+  ],
+  "sdk/index.zh-CN": [
+    "typescript-sdk",
+    "requirements",
+    "install",
+    "connect",
+    "create-an-agent",
+    "wait-for-the-reply",
+    "disconnect",
+    "next"
+  ],
+  "sdk/providers-and-events": [
+    "providers-events",
+    "configure-a-session",
+    "discover-installed-providers-and-models",
+    "discover-modes-thinking-levels-and-controls",
+    "subscribe-to-live-updates",
+    "follow-one-agents-status",
+    "follow-an-agents-background-work",
+    "follow-timeline-events",
+    "fetch-timeline-history",
+    "follow-workspace-updates",
+    "follow-provider-catalog-changes",
+    "older-daemons",
+    "next"
+  ],
+  "sdk/providers-and-events.zh-CN": [
+    "providers-and-events",
+    "configure-a-session",
+    "discover-installed-providers-and-models",
+    "discover-modes-thinking-levels-and-controls",
+    "subscribe-to-live-updates",
+    "follow-one-agents-status",
+    "follow-an-agents-background-work",
+    "follow-timeline-events",
+    "fetch-timeline-history",
+    "follow-workspace-updates",
+    "follow-provider-catalog-changes",
+    "older-daemons",
+    "next"
+  ],
+  "sdk/recipes": [
+    "recipes",
+    "turn-an-issue-into-visible-work",
+    "run-parallel-reviewers",
+    "keep-a-resident-role-across-process-restarts",
+    "clean-up-temporary-agents"
+  ],
+  "sdk/recipes.zh-CN": [
+    "recipes",
+    "turn-an-issue-into-visible-work",
+    "run-parallel-reviewers",
+    "keep-a-resident-role-across-process-restarts",
+    "clean-up-temporary-agents"
+  ],
+  "security/index": [
+    "security-overview",
+    "trust-boundary",
     "direct-connections",
-    "socket-file-cli-only",
-    "vpn-access",
-    "binding-to-0000",
+    "daemon-state-protection",
+    "external-change-requests-and-html-previews",
     "dns-rebinding-protection",
-    "password-authentication",
-    "what-password-auth-does-and-does-not-do",
-    "when-to-use-it",
-    "docker-self-hosting",
     "linux-desktop-sandbox",
-    "agent-authentication",
-    "hub-identities-and-credentials",
-    "recommendations"
+    "agent-credentials",
+    "mobile-push-notifications",
+    "docker-and-hub",
+    "docker-isolation-boundary",
+    "hub-credential-boundary",
+    "reporting-vulnerabilities"
   ],
-  "skills": [
-    "orchestration-skills",
-    "installation",
-    "paseo-paseo-reference",
-    "paseo-handoff-task-handoff",
-    "paseo-committee-committee-planning",
-    "paseo-advisor-advisor"
+  "security/index.zh-CN": [
+    "security-overview",
+    "trust-boundary",
+    "direct-connections",
+    "daemon-state-protection",
+    "external-change-requests-and-html-previews",
+    "dns-rebinding-protection",
+    "linux-desktop-sandbox",
+    "agent-credentials",
+    "mobile-push-notifications",
+    "docker-and-hub",
+    "docker-isolation-boundary",
+    "hub-credential-boundary",
+    "reporting-vulnerabilities"
   ],
-  "supported-providers/antigravity": [
-    "antigravity",
-    "getting-started",
+  "security/relay-encryption": [
+    "relay-encryption",
+    "cryptographic-primitives",
+    "key-exchange-via-url-fragments",
+    "handshake-flow",
+    "replay-protection-and-record-framing",
+    "what-the-relay-can-and-cannot-see",
+    "enforcement-and-legacy-fallback",
+    "temporarily-allowing-legacy-clients"
+  ],
+  "security/relay-encryption.zh-CN": [
+    "relay-encryption",
+    "cryptographic-primitives",
+    "key-exchange-via-url-fragments",
+    "handshake-flow",
+    "replay-protection-and-record-framing",
+    "what-the-relay-can-and-cannot-see",
+    "enforcement-and-legacy-fallback",
+    "temporarily-allowing-legacy-clients"
+  ],
+  "server/access-and-permissions": [
+    "access-permissions",
+    "daemon-password",
+    "password-behavior-and-limits",
+    "access-control",
+    "pairing-invitations",
+    "how-invitation-redemption-works",
     "permissions",
-    "sign-in-and-terms",
-    "usage",
-    "sessions-and-tools",
-    "troubleshooting",
-    "new-models-are-missing",
-    "paseo-shows-different-models-than-agy-models"
+    "role-presets",
+    "revoking-access"
   ],
-  "supported-providers/claude-code": [
-    "claude-code",
-    "getting-started",
-    "does-claude-code-cost-extra-in-paseo",
-    "use-claude-code-in-the-paseo-terminal",
-    "see-also"
+  "server/access-and-permissions.zh-CN": [
+    "access--permissions",
+    "daemon-password",
+    "password-behavior-and-limits",
+    "access-control",
+    "pairing-invitations",
+    "how-invitation-redemption-works",
+    "permissions",
+    "role-presets",
+    "revoking-access"
   ],
-  "supported-providers/codex": [
-    "codex",
-    "getting-started",
-    "does-codex-cost-extra-in-paseo",
-    "codex-is-missing-in-paseo",
-    "use-codex-in-the-paseo-terminal",
-    "see-also"
+  "server/connected-hosts": [
+    "connected-hosts",
+    "register-a-connected-host",
+    "supported-connection-targets",
+    "manage-saved-hosts",
+    "identity-pinning-and-recovery",
+    "multiplexing-hops-and-limits",
+    "authority-and-permission-intersection",
+    "delegating-work-across-hosts"
   ],
-  "supported-providers/fx": [
-    "fx",
-    "getting-started",
-    "models-and-permissions"
+  "server/connected-hosts.zh-CN": [
+    "connected-hosts",
+    "register-a-connected-host",
+    "supported-connection-targets",
+    "manage-saved-hosts",
+    "identity-pinning-and-recovery",
+    "multiplexing-hops-and-limits",
+    "authority-and-permission-intersection",
+    "delegating-work-across-hosts"
   ],
-  "supported-providers/github-copilot": [
-    "github-copilot",
-    "getting-started",
-    "modes"
+  "server/docker": [
+    "docker",
+    "what-the-image-includes",
+    "docker-compose",
+    "install-agent-clis",
+    "volumes",
+    "reverse-proxy",
+    "caddy",
+    "nginx",
+    "security",
+    "troubleshooting"
   ],
-  "supported-providers/hoplite": [
-    "hoplite",
-    "getting-started",
-    "projects-and-the-cloud-workspace"
+  "server/docker.zh-CN": [
+    "docker",
+    "what-the-image-includes",
+    "docker-compose",
+    "install-agent-clis",
+    "volumes",
+    "reverse-proxy",
+    "caddy",
+    "nginx",
+    "security",
+    "troubleshooting"
   ],
-  "supported-providers/index": [
-    "supported-providers",
-    "native-support",
-    "more-agents-through-acp"
+  "server/remote-access": [
+    "remote-access",
+    "ssh",
+    "paseo-relay",
+    "enable-relay-from-paseo-desktop",
+    "enable-relay-from-the-cli",
+    "tailscale",
+    "troubleshooting"
   ],
-  "supported-providers/muse-code": [
-    "muse-code",
-    "getting-started",
-    "modes-and-skills",
-    "provider-options",
-    "limitations-in-muse-141"
+  "server/remote-access.zh-CN": [
+    "remote-access",
+    "ssh",
+    "paseo-relay",
+    "enable-relay-from-paseo-desktop",
+    "enable-relay-from-the-cli",
+    "tailscale",
+    "troubleshooting"
   ],
-  "supported-providers/omp": [
-    "oh-my-pi",
-    "getting-started",
-    "permission-modes",
-    "tools-subagents-and-sessions"
+  "server/running-the-daemon": [
+    "running-the-daemon",
+    "background-mode-and-foreground-mode",
+    "managed-background-mode",
+    "foreground-deployment-mode",
+    "managing-the-daemon-lifecycle",
+    "check-status",
+    "stop-the-daemon",
+    "restart-the-daemon",
+    "reload-configuration-without-restarting",
+    "running-under-systemd",
+    "state-directory-and-logs"
   ],
-  "supported-providers/opencode": [
-    "opencode",
-    "getting-started",
-    "modes",
-    "see-also"
+  "server/running-the-daemon.zh-CN": [
+    "running-the-daemon",
+    "background-mode-and-foreground-mode",
+    "managed-background-mode",
+    "foreground-deployment-mode",
+    "managing-the-daemon-lifecycle",
+    "check-status",
+    "stop-the-daemon",
+    "restart-the-daemon",
+    "reload-configuration-without-restarting",
+    "running-under-systemd",
+    "state-directory-and-logs"
   ],
-  "supported-providers/pi": [
-    "pi",
-    "getting-started",
-    "modes-and-sessions",
-    "timeouts",
-    "see-also"
-  ],
-  "troubleshooting": [
-    "troubleshooting",
-    "appimage-wont-open-on-linux",
-    "paseo-cant-find-my-provider",
-    "see-what-paseo-sees",
-    "fix-it",
-    "why-paseos-environment-can-differ-from-your-terminal",
-    "reading-the-logs",
-    "i-changed-configjson-but-nothing-happened",
-    "still-stuck"
-  ],
-  "updates": [
-    "updates",
-    "version-numbers",
-    "stable",
-    "nightly",
-    "going-back-to-stable",
-    "coming-from-beta",
-    "app-stores",
-    "what-to-do-if-something-breaks"
-  ],
-  "voice": [
-    "voice",
-    "philosophy",
-    "architecture",
-    "local-speech",
-    "local-stt-models-and-language-support",
-    "openai-voice-option",
-    "environment-variables",
-    "operational-notes"
-  ],
-  "web-ui": [
-    "self-hosting-the-web-ui",
-    "enable-it",
+  "server/web-ui": [
+    "self-hosted-web-ui",
+    "enable-the-web-ui",
     "how-the-connection-works",
     "topologies",
     "exposing-beyond-localhost",
@@ -844,28 +1602,111 @@
     "troubleshooting",
     "see-also"
   ],
-  "why": [
-    "why-paseo",
-    "develop-in-one-workspace",
-    "run-tasks-in-parallel",
-    "use-your-agents-and-tools",
-    "continue-from-another-device",
-    "automate-and-extend-your-workflow"
+  "server/web-ui.zh-CN": [
+    "self-hosted-web-ui",
+    "enable-the-web-ui",
+    "how-the-connection-works",
+    "topologies",
+    "exposing-beyond-localhost",
+    "reverse-proxy",
+    "nginx",
+    "caddy",
+    "https-and-tls",
+    "tunnels",
+    "security",
+    "troubleshooting",
+    "see-also"
+  ],
+  "skills": [
+    "agent-skills",
+    "installation",
+    "paseo-paseo-reference",
+    "paseo-handoff-task-handoff",
+    "paseo-committee-committee-planning",
+    "paseo-advisor-advisor"
+  ],
+  "skills.zh-CN": [
+    "agent-skills",
+    "installation",
+    "paseo-paseo-reference",
+    "paseo-handoff-task-handoff",
+    "paseo-committee-committee-planning",
+    "paseo-advisor-advisor"
+  ],
+  "troubleshooting": [
+    "troubleshooting",
+    "appimage-does-not-open-on-linux",
+    "paseo-cannot-find-a-provider",
+    "inspect-what-paseo-sees",
+    "fix-the-path",
+    "why-the-paseo-environment-can-differ-from-your-terminal",
+    "reading-the-logs",
+    "changes-to-configjson-do-not-take-effect",
+    "further-help"
+  ],
+  "troubleshooting.zh-CN": [
+    "troubleshooting",
+    "appimage-does-not-open-on-linux",
+    "paseo-cannot-find-a-provider",
+    "inspect-what-paseo-sees",
+    "fix-the-path",
+    "why-the-paseo-environment-can-differ-from-your-terminal",
+    "reading-the-logs",
+    "changes-to-configjson-do-not-take-effect",
+    "further-help"
+  ],
+  "voice": [
+    "voice",
+    "how-voice-works",
+    "local-speech",
+    "local-stt-models-and-language-support",
+    "openai-speech",
+    "transcription-prompt",
+    "live-reload-and-environment-overrides",
+    "operational-notes"
+  ],
+  "voice.zh-CN": [
+    "voice",
+    "how-voice-works",
+    "local-speech",
+    "local-stt-models-and-language-support",
+    "openai-speech",
+    "transcription-prompt",
+    "live-reload-and-environment-overrides",
+    "operational-notes"
   ],
   "workspaces": [
     "workspaces",
     "projects-contain-workspaces",
     "workspaces-contain-sessions",
     "choose-the-isolation",
-    "creating-a-workspace",
-    "worktrees"
+    "create-a-workspace",
+    "run-parallel-tasks",
+    "start-two-tasks",
+    "review-diffs-and-comment",
+    "test-with-terminals-and-browser",
+    "choose-what-to-merge"
   ],
-  "worktrees/index": [
+  "workspaces.zh-CN": [
+    "workspaces",
+    "projects-contain-workspaces",
+    "workspaces-contain-sessions",
+    "choose-the-isolation",
+    "create-a-workspace",
+    "run-parallel-tasks",
+    "start-two-tasks",
+    "review-diffs-and-comment",
+    "test-with-terminals-and-browser",
+    "choose-what-to-merge"
+  ],
+  "worktrees": [
     "git-worktrees",
     "layout-and-workflow",
     "create-a-worktree-backed-workspace",
     "work-in-an-existing-worktree",
     "copy-local-files-with-worktreeinclude",
+    "pattern-syntax",
+    "when-files-are-copied",
     "paseojson",
     "setup-and-teardown",
     "scripts-and-services",
@@ -878,11 +1719,24 @@
     "environment-variables",
     "manage-the-workspace"
   ],
-  "worktrees/worktreeinclude": [
-    "worktreeinclude",
-    "copy-your-local-configuration",
+  "worktrees.zh-CN": [
+    "git-worktrees",
+    "layout-and-workflow",
+    "create-a-worktree-backed-workspace",
+    "work-in-an-existing-worktree",
+    "copy-local-files-with-worktreeinclude",
     "pattern-syntax",
     "when-files-are-copied",
-    "run-commands-during-setup"
+    "paseojson",
+    "setup-and-teardown",
+    "scripts-and-services",
+    "plain-scripts",
+    "services",
+    "dynamic-port-allocation",
+    "public-tunnels",
+    "service-to-service",
+    "terminals",
+    "environment-variables",
+    "manage-the-workspace"
   ]
 }

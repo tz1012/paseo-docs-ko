@@ -1,69 +1,52 @@
 ---
-title: Getting started
-description: Install Paseo and start running coding agents from anywhere.
-nav: Getting started
+title: What is Paseo
+description: An open source agentic development environment for running coding agents across parallel workspaces from desktop, mobile, web, and CLI.
+nav: What is Paseo
 order: 1
-category: Getting started
 ---
 
-# 시작하기
+# Paseo란 무엇인가
 
-Paseo는 코딩 에이전트를 실행하고, 파일을 편집하고, 변경 사항을 검토하고, 작업을 테스트하는 에이전트 개발 환경입니다. 에이전트는 사용자의 머신에서 실행되며, 데스크톱, 모바일, 웹 및 CLI 클라이언트를 통해 어디서나 작업할 수 있습니다. 아래에서 설치 방법을 선택하세요.
+Paseo는 자신의 컴퓨터에서 직접 코딩 에이전트를 실행하는 오픈 소스 에이전트 개발 환경입니다.
 
-## 데스크톱 앱(권장)
+코드, 자격 증명 및 에이전트 런타임은 데스크톱, 모바일, 웹 및 CLI 클라이언트가 어디서나 연결되는 동안 노트북이나 서버에 유지됩니다. 데스크톱, 모바일, 서버 또는 컨테이너 설정을 선택하세요. [설치](/docs/installation).
 
-[paseo.sh/download](https://paseo.sh/download) 또는 [GitHub 릴리스 페이지](https://github.com/getpaseo/paseo/releases)에서 다운로드하세요. 그것을 열면 완료됩니다.
+## Paseo가 하는 일
 
-데스크톱 앱은 자체 데몬을 번들로 묶어 자동으로 시작하므로 별도의 설치가 필요하지 않습니다. 처음 실행하면 간단한 시작 화면이 표시되고 **설정 → 호스트 → 장치 페어링**을 사용하여 휴대폰에서 연결합니다.
+**병렬 작업 공간 및 Git 작업 트리.** 독립적인 작업에 고유한 작업 부여 [작업 공간](/docs/workspaces) 그리고 고립된 [자식 작업 트리](/docs/worktrees) 따라서 여러 에이전트가 파일 충돌 없이 동시에 코드를 편집할 수 있습니다. 경쟁 접근 방식을 나란히 비교하고, 작업 트리별 설정 및 개발 서버 포트를 자동화하고, 아카이브에서 리소스를 자동으로 정리합니다.
 
-## 서버/CLI
+**자체 코딩 에이전트 및 자격 증명.** Paseo는 Claude Code, Codex, OpenCode 등 이미 설치하고 로그인한 코딩 에이전트를 수십 개의 기타 기본 및 ACP와 함께 래핑합니다. [공급자](/docs/providers). 세션은 기존 구독, API 키, 구성, 기술 및 MCP 서버를 유지하며 로컬 또는 클라우드를 통해 프롬프트를 지시할 수 있습니다. [목소리](/docs/voice).
 
-헤드리스 머신, 개발 박스 또는 데스크톱 UI 없이 데몬을 실행하려는 모든 설정의 경우:
+**프롬프트부터 테스트까지 하나의 작업공간.** 에이전트 세션, 파일 편집기, 차이점, 풀 요청 컨텍스트, 터미널 및 내장 기능을 유지하세요. [데스크탑 브라우저](/docs/browser) 분할 창에 함께 표시됩니다. 도구를 전환하지 않고도 앱을 실행하고, 라이브 페이지를 검사하고, 차이점에 대해 댓글을 달고, 에이전트에게 변경 사항을 요청하세요.
 
-```bash
-npm install -g @getpaseo/cli
-paseo
-```
+**자동화 및 확장을 위해 구축되었습니다.** 다음을 사용하여 모든 셸에서 작업 공간과 세션을 자동화합니다. [CLI](/docs/cli), 다음을 통해 여러 제공업체에 걸쳐 작업을 위임합니다. [오케스트레이션](/docs/orchestration)또는 다음을 사용하여 반복 작업을 실행합니다. [일정](/docs/schedules). 내장된 기능을 통해 외부 도구 연결 [MCP 서버](/docs/mcp), 다음을 사용하여 사용자 정의 워크플로 스크립트를 작성합니다. [타입스크립트 SDK](/docs/sdk), 다음을 사용하여 앱과 서버를 확장합니다. [플러그인](/docs/plugins)또는 GitHub, Linear, Slack 및 Discord에서 트리거가 실행됩니다. [Paseo 허브](/docs/hub).
 
-Paseo는 로컬에서 데몬을 시작한 다음 종단 간 암호화 릴레이를 활성화하고 페어링 QR 코드를 인쇄할지 묻습니다. 거절하는 경우 TCP, Tailscale 또는 다른 VPN을 통해 수동으로 데몬 주소를 입력하세요.
+**기본적으로 오픈 소스 및 비공개입니다.** Paseo는 Apache-2.0에 따라 라이선스가 부여되고 원격 측정을 수집하지 않으며 추적을 포함하지 않으며 Paseo 계정이 필요하지 않습니다. 모든 연결 모델과 신뢰 경계는 [보안 개요](/docs/security).
 
-데몬은 브라우저 웹 앱 자체를 제공할 수도 있으므로 호스팅된 앱 없이 전체 UI를 사용할 수 있습니다. [웹 UI 자체 호스팅](/docs/web-ui)을 참조하세요.
+## 클라이언트와 서버
 
-구성 및 로컬 상태는 `PASEO_HOME` 아래에 있습니다(기본값은 `~/.paseo`).
+Paseo는 클라이언트-서버 아키텍처를 사용합니다.
 
-## 도커
+**서버**(Paseo 데몬)는 노트북, 원격 개발 상자 또는 컴퓨터 등 코드가 있는 곳이면 어디에서나 실행됩니다. [도커](/docs/server/docker) 호스트. 작업 공간, 에이전트 세션, 터미널 및 작업 공간 스크립트를 소유하므로 클라이언트를 닫거나 장치를 전환한 후에도 작업 실행이 계속됩니다.
 
-서버, 개발 박스, NAS 장치 또는 홈랩 호스트의 경우 공식 이미지를 실행하세요.
+**Paseo Desktop**은 로컬 서버와 데스크톱 클라이언트를 모두 단일 플러그 앤 플레이 앱으로 묶어 데몬을 자동으로 시작하고 관리하므로 서버를 직접 실행할 필요가 없습니다.
 
-```bash
-docker run -d --name paseo \
-  -p 6767:6767 \
-  -e PASEO_PASSWORD=change-me \
-  -v "$PWD/paseo-home:/home/paseo" \
-  -v "$PWD:/workspace" \
-  ghcr.io/getpaseo/paseo:latest
-```
+모든 **클라이언트**는 동시에 하나 이상의 서버에 연결할 수 있습니다.
 
-그런 다음 `http://localhost:6767`을 엽니다.
+- **데스크톱 앱**: 번들로 제공되는 로컬 서버를 실행하고 원격 서버에도 연결합니다.
+- **모바일 앱**: 휴대폰이나 태블릿에서 작업을 계속할 수 있는 기본 iOS 및 Android 클라이언트입니다.
+- **웹 앱**: 브라우저에서 실행되며 서버에서 호스팅되거나 제공됩니다. [자체 호스팅 웹 UI](/docs/server/web-ui).
+- **[CLI](/docs/cli)** (`paseo`): 모든 셸 또는 스크립트에서 서버, 작업공간 및 에이전트 세션을 제어합니다.
 
-이미지는 데몬을 실행하고 번들 웹 UI를 제공합니다. 에이전트 CLI를 번들로 제공하지 않으므로 사용하는 에이전트로 확장하세요. Compose, 역방향 프록시, 에이전트 설치 및 보안 예제는 [Docker](/docs/docker)를 참조하세요.
+클라이언트는 TCP를 통해 직접 동일한 시스템에서 로컬로 연결됩니다. [SSH 또는 Tailscale](/docs/server/remote-access)또는 선택을 통해 [엔드투엔드 암호화 릴레이](/docs/security/relay-encryption).
 
-## 다음은 어디로
+## 핵심 개념
 
-- [병렬 작업 실행](/docs/parallel-development), 별도 작업 트리를 사용하고 차이점을 검토하며 데스크톱 앱에서 변경 사항을 테스트합니다.
-- [연결](/docs/connectivity), 릴레이 또는 Tailscale을 통해 연결합니다.
-- [Docker](/docs/docker), 컨테이너에서 데몬과 번들 웹 UI를 실행합니다.
-- [Workspaces](/docs/workspaces), 프로젝트, 작업공간 및 세션 모델 Paseo는 이를 중심으로 구축되었습니다.
-- [공급자](/docs/providers), 공급자가 무엇인지, Paseo가 기존 CLI를 래핑하는 방법.
-- [오케스트레이션](/docs/orchestration): 한 에이전트가 작업을 다른 공급자 및 모델에 위임할 수 있습니다.
-- [플러그인](/docs/plugins), 신뢰할 수 있는 로컬 표면, 사이드바 작업, 데몬 동작, 작성기 첨부 파일을 추가합니다.
-- [CLI 참조](/docs/cli), 모든 명령.
-- [웹 UI 자체 호스팅](/docs/web-ui), 자체 데몬에서 브라우저 앱을 제공합니다.
-- [GitHub 저장소](https://github.com/getpaseo/paseo)
-- [문제 신고](https://github.com/getpaseo/paseo/issues)
+Paseo 전반에 걸쳐 작업과 확장을 구성하는 네 가지 개념은 다음과 같습니다.
 
-## 전제조건
+- **프로젝트**: 서버에 등록된 디렉터리 또는 git 저장소입니다.
+- **작업 공간**: 프로젝트 디렉토리 또는 git 작업 트리가 지원하는 프로젝트 내의 작업 디렉토리 1개.
+- **에이전트 세션**: 작업 공간 내 코딩 에이전트와의 단일 대화로 해당 작업 공간의 디렉터리를 터미널, 파일, 차이점 및 브라우저 탭과 공유합니다.
+- **플러그인**: 데스크톱, 웹 및 모바일 클라이언트 전반에 걸쳐 공급자, 수명 주기 후크, 도구, 테마 또는 UI 표면을 추가하는 서버에 설치된 확장입니다.
 
-Paseo는 다른 에이전트를 관리하지만 자체 제공하지는 않습니다. 유용하게 사용하려면 공급자 CLI를 하나 이상 직접 설치하고 자격 증명과 작동하는지 확인하세요. 전체 목록은 [지원되는 제공업체](/docs/supported-providers)를 참조하세요.
-
-또한 [GitHub CLI](https://cli.github.com/)(`gh`)를 설치하고 인증해야 하며 Paseo는 이를 PR 인식 작업 트리 및 몇 가지 오케스트레이션 기능에 사용합니다.
+여러 에이전트 세션이 동일한 작업 영역에서 나란히 실행될 수 있습니다. 예를 들어 한 세션에서는 변경 사항을 구현하고 다른 세션에서는 차이점을 검토할 수 있습니다. [작업공간](/docs/workspaces) 격리 모드와 병렬 작업을 살펴봅니다. [플러그인 빠른 시작](/docs/plugins) 플러그인 빌드 및 설치를 다룹니다.

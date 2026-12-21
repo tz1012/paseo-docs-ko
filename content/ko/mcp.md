@@ -1,36 +1,40 @@
 ---
-title: MCP reference
-description: Reference for the Paseo tools agents use to manage agents, workspaces, scripts, terminals, and schedules.
-nav: MCP reference
-order: 34
-category: Orchestration
+title: MCP server
+description: Configure built-in Paseo agent tools, provider tool policies, and the external HTTP MCP server with Bearer tokens, OAuth 2.1, and isolated tunnels.
+nav: MCP server
+order: 33
+category: Automate
 ---
 
-# MCP 참조
+# MCP 서버
 
-[Paseo 도구를 활성화](/docs/orchestration#get-started)해 에이전트에 이 카탈로그를 제공하세요. 자연어로 결과를 요청하거나 아래 도구 인터페이스를 사용하세요.
+Paseo는 Paseo 내부에서 실행되는 에이전트를 위한 내장 Paseo 도구와 Paseo 외부 클라이언트를 위한 선택적 외부 HTTP MCP 서버라는 두 위치에 자동화 표면을 노출합니다. 사용 [MCP 도구 참조](/docs/reference/mcp) 모든 도구 이름, 범위, 매개변수 및 권한 요구 사항에 대해
 
-## 구성
+## 내장된 Paseo 도구
 
-| 설정 | 기본값 | 목적 |
-| ------------------------------------ | ------- | ------------------------------------------------------------- |
-| `daemon.tools.enabled` | `true` | Paseo가 시작한 에이전트에 Paseo 도구 접근 권한을 제공합니다. |
-| `daemon.tools.groups.orchestration` | `true` | 호스트, 작업공간, 에이전트, 공급자, 스크립트, 터미널입니다. |
-| `daemon.tools.groups.schedules` | `true` | 일정과 하트비트입니다. |
-| `daemon.tools.groups.changeRequests` | `true` | 풀 요청과 병합 요청을 감시합니다. |
-| `daemon.tools.groups.browser` | `false` | [브라우저 자동화](/docs/browser)입니다. |
+Paseo가 시작한 에이전트는 Paseo의 내장 도구 카탈로그를 자동으로 수신합니다(`daemon.tools.enabled: true` 기본적으로). 카탈로그에는 4개 그룹에 걸쳐 71개의 내장 도구와 설치된 플러그인에 등록된 모든 도구가 포함되어 있습니다.
 
-앱에서 **설정 → 호스트 → 도구 및 프롬프트**를 엽니다. **도구 활성화**를 켠 다음 펼쳐 각 그룹을 켜거나 끕니다. 플러그인이 추가한 도구도 **도구 활성화** 설정을 따릅니다.
+| 설정                              | 기본값 | 포함된 도구                                                                                                                          |
+| ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `daemon.tools.enabled`               | `true`  | Paseo 실행 에이전트에 내장된 Paseo 도구 및 플러그인 도구를 위한 마스터 스위치입니다.                                                       |
+| `daemon.tools.groups.orchestration`  | `true`  | 호스트, 제공업체, 프로필, [작업 공간](/docs/reference/mcp#workspaces), [대리인](/docs/reference/mcp#agents), 스크립트 및 터미널. |
+| `daemon.tools.groups.schedules`      | `true`  | [일정 및 하트비트](/docs/reference/mcp#schedules-and-heartbeats).                                                               |
+| `daemon.tools.groups.changeRequests` | `true`  | 풀 요청 및 병합 요청 감시.                                                                                                 |
+| `daemon.tools.groups.browser`        | `false` | [브라우저 도구](/docs/reference/mcp#browser-tools) (요구 [브라우저 자동화](/docs/browser)).                                      |
 
-공급자에 따라 Paseo는 기본 도구 인터페이스 또는 MCP를 통해 도구를 제공합니다. 기능은 어느 쪽이든 동일합니다. 도구 설정을 변경한 후 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요.
+**설정 → 호스트 → 도구 및 프롬프트** **도구 활성화** 또는 아래에서 이러한 토글을 관리하세요. `daemon.tools` in [`config.json`](/docs/reference/configuration#configjson). If `daemon.tools` 결석, Paseo는 오래된 것을 읽습니다 `daemon.mcp.injectIntoAgents` 그리고 `daemon.browserTools.enabled` 설정. 도구 설정을 변경한 후 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요.
 
-Claude의 경우 Paseo는 기본 제공 도구를 Claude Agent SDK를 통해 프로세스 내에서 제공하므로 별도 구성 없이 이전 Claude Code 바이너리에서도 작동합니다. Paseo가 주입하는 외부 HTTP 또는 stdio MCP 서버(사용자 지정 또는 플러그인 MCP 서버 등)를 사용하려면 Claude Code `2.1.326` 이상이 필요합니다. 이전 바이너리에서는 Paseo가 세션에 경고를 표시하고 해당 외부 서버를 건너뛰지만, 기본 제공 Paseo 도구와 Claude Code 자체 `.mcp.json`은 계속 작동합니다.
+Paseo는 Claude, Pi, OpenCode 및 Oh My Pi를 위해 기본적으로 프로세스 내 도구를 제공합니다. 다른 공급자는 데몬의 내부 HTTP 끝점(`/_internal/mcp/agents`)는 에이전트별 256비트 기능 토큰으로 인증됩니다. Claude는 Claude Agent SDK를 통해 프로세스 내 내장 도구를 받기 때문에 내장 도구는 추가 구성 없이 이전 Claude Code 바이너리에서 작동합니다. Paseo에서 삽입한 외부 HTTP 또는 stdio MCP 서버(예: 사용자 정의 또는 플러그인 MCP 서버)에는 Claude Code가 필요합니다. `2.1.326` 또는 나중에. 이전 바이너리에서 Paseo는 내장된 도구와 기능을 유지하면서 세션 경고가 있는 외부 서버를 건너뜁니다. `.mcp.json` 활동적입니다.
 
-`daemon.tools`가 없으면 Paseo는 이전 `daemon.mcp.injectIntoAgents`와 `daemon.browserTools.enabled` 설정을 읽습니다.
+작업 공간은 작업이 실행되는 위치를 결정하고 친자 관계는 작업을 소유할 사람을 결정합니다.
 
-## 공급자별 Paseo 도구 제한
+- 에이전트가 전화함 `create_agent` 없이 `workspaceId` 자체 작업 영역에서 하위 에이전트를 시작합니다.
+- 합격 `workspaceId` 상위 에이전트에서 분리하지 않고 해당 하위 에이전트를 다른 작업 영역에 배치합니다.
+- 외부 MCP 호출자 `workspaceId` 새로운 로컬 작업 공간을 얻습니다.
 
-에이전트 프로필마다 서로 다른 Paseo 도구를 제공해야 할 때는 공급자 정책을 사용하세요. `daemon.tools.enabled`를 켠 상태로 유지한 다음 실제로 실행하는 정확한 공급자 ID에 `paseoTools`를 추가합니다.
+## Paseo 도구를 공급자별로 제한
+
+사용 `agents.providers.<id>.paseoTools` 서로 다른 공급자 구성이 내장 도구 카탈로그의 서로 다른 하위 집합을 받아야 하는 경우. 유지하다 `daemon.tools.enabled` 로 설정 `true`, 첨부 `paseoTools` 귀하가 실행하는 정확한 공급자 ID:
 
 ```json
 {
@@ -66,208 +70,73 @@ Claude의 경우 Paseo는 기본 제공 도구를 Claude Agent SDK를 통해 프
 }
 ```
 
-`~/.paseo/config.json`을 편집한 뒤 `paseo reload`를 실행하고 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요. 실행 중인 세션은 시작할 때 받은 카탈로그를 유지합니다.
+실행 `paseo reload` 편집 후 [`config.json`](/docs/reference/configuration#configjson)을 클릭한 다음 새 에이전트를 시작하거나 기존 에이전트를 다시 로드하세요. 실행 중인 세션은 시작 시 받은 카탈로그를 유지합니다.
 
-`paseoTools`를 생략하면 전체 카탈로그가 활성화됩니다. 카탈로그를 제거하려면 `enabled`를 `false`로 설정하고, 선택한 도구를 제거하려면 정확한 도구 ID를 `disabledTools`에 나열하세요. 사용자 지정 프로필은 이 정책을 `extends`에서 상속하지 않으므로 각 사용자 지정 공급자 ID를 별도로 구성해야 합니다.
+- 생략 `paseoTools` 전체 활성화된 카탈로그를 노출합니다.
+- 설정 `enabled: false` 해당 공급자 ID에 대해 내장된 Paseo 도구를 제거합니다.
+- 정확한 도구 ID 나열 `disabledTools` 해당 도구만 숨깁니다.
+- 사용자 지정 공급자 정의는 상속되지 않습니다. `paseoTools` 통해 `extends`. 각 사용자 정의 공급자 ID를 별도로 구성합니다.
+- 브라우저 도구에는 여전히 필요합니다. `daemon.tools.groups.browser: true` 연결된 브라우저 호스트. 음성 전용 `speak` 도구는 이 정책과 별개입니다.
 
-브라우저 도구를 사용하려면 여전히 `browser` 도구 그룹과 연결된 브라우저 호스트가 필요합니다. 음성 전용 `speak` 도구는 이 정책과 별개입니다.
+이 설정은 에이전트에 제공되는 도구 카탈로그를 제한합니다. 셸을 통해 호스트에 액세스할 수 있는 에이전트에 대한 보안 경계가 아닙니다.
 
-이 설정은 에이전트에 제공되는 카탈로그를 제한합니다. 셸을 통해 호스트에 접근할 수 있는 에이전트에 대한 보안 경계는 아닙니다.
+## 외부 MCP 서버
 
-## 다른 MCP 클라이언트 연결
+외부 MCP 서버는 상태 비저장 JSON-RPC HTTP를 통해 Paseo의 최상위 도구를 노출하므로 Paseo 외부 클라이언트(예: Claude, ChatGPT, Claude Code, Codex, Cursor 또는 사용자 정의 스크립트)가 상태를 읽고 에이전트를 오케스트레이션할 수 있습니다. 기본적으로 꺼져 있습니다(`daemon.mcpServer.enabled: false`).
 
-MCP 서버는 Claude Code, Codex, Cursor, Hermes Agent 또는 스크립트처럼 Paseo 외부의 클라이언트에 동일한 최상위 도구를 HTTP로 제공합니다. 기본값은 꺼짐입니다.
+활성화되면 서버가 마운트됩니다. `POST /mcp` 데몬의 HTTP 주소(`http://127.0.0.1:6767/mcp` 기본적으로 `/mcp/agents` 별칭으로 `/mcp` 이전 클라이언트 구성의 경우 데몬 포트에 있음). 비`POST` 반환 요청 `405`. 요청사항 `/mcp` 브라우저를 들고 `Origin` 헤더는 다음과 같이 거부됩니다. `403` 인증이 꺼져 있어도 웹 페이지가 엔드포인트를 호출할 수 없습니다.
 
-1. 앱에서 **설정 → 호스트 → MCP 서버**를 열고 **MCP 서버 활성화**를 켭니다.
-2. **클라이언트 연결**을 선택한 다음 클라이언트를 고릅니다. 안내에 MCP URL, 명령 또는 구성 항목, 클라이언트 자체 MCP 문서 링크가 표시됩니다. **Bearer 토큰**이 켜져 있으면 토큰을 생성해 자동으로 입력합니다.
+외부 서버는 호출자 권한에 따라 엄격하게 필터링된 최대 40개의 최상위 도구를 노출합니다. 그것은 의존하지 않습니다 `daemon.tools.enabled` 다음과 같은 에이전트 전용 도구를 노출하지 않습니다. `browser_*`, 하트비트, 지속 가능한 에이전트 구독, `speak`, 또는 플러그인 도구.
 
-서버는 데몬의 HTTP 주소에서 `/mcp`에 마운트됩니다(기본값 `http://127.0.0.1:6767/mcp`). 데몬 포트의 `/mcp/agents`는 기존 클라이언트 구성을 위해 동일한 인증과 도구를 사용하는 `/mcp`의 별칭입니다.
+없다 `paseo mcp` CLI 명령. **설정 → 호스트 → MCP 서버**에서 외부 서버를 구성하거나 편집하세요. `daemon.mcpServer` in [`config.json`](/docs/reference/configuration#configjson) 그리고 달리다 `paseo reload`.
 
-**URL**에는 서버에 도달하는 모든 주소가 나열되며 각 주소에 **복사**가 표시됩니다.
+### 격리된 임시 터널 및 맞춤 URL
 
-- 이 컴퓨터와 네트워크의 주소입니다.
-- **터널**은 공개 HTTPS 주소입니다. **터널 추가**를 선택하고 공급자를 고르세요. URL이 준비될 때까지 행에 **연결 중...**이 표시됩니다. 터널을 열 수 없으면 행에 공급자의 오류와 **다시 시도**가 표시됩니다. 터널은 MCP 서버만 노출하며 **Bearer 토큰** 또는 **OAuth**를 켜야 합니다.
-- **사용자 지정 URL**은 데몬으로 전달하는 자체 역방향 프록시용입니다. 프록시가 자체 `Host` 헤더를 전달한다면 그 호스트 이름을 `config.json`의 `daemon.hostnames`에 추가하세요.
+**설정 → 호스트 → MCP 서버**의 **URL** 아래에 표시된 모든 활성 URL은 동시에 작동합니다.
 
-클라이언트에는 접근 권한이 허용하는 도구만 표시됩니다.
+- **로컬 및 네트워크 주소:** 데몬에서 직접 제공됩니다. `daemon.listen` 주소.
+- **터널:** **터널 추가**를 선택하고 터널 공급자를 선택하여 클라우드 클라이언트용 HTTPS URL을 게시합니다. 터널을 활성화하려면 **Bearer 토큰** 또는 **OAuth**가 켜져 있어야 합니다. Paseo는 다음에서 전용 루프백 HTTP 서버를 시작합니다. `127.0.0.1:0` (OS 할당 임시 포트)만 노출 `/mcp` 및 OAuth 경로. 다른 모든 경로는 반환됩니다. `404`, 따라서 웹 UI는 `/ws`, `/api/*`, 그리고 `/_internal/*` 터널을 통해 노출되지 않습니다. 임시 터널 URL은 다시 시작되면 변경되므로 클라우드 클라이언트는 터널을 다시 시작한 후 다시 연결해야 합니다.
+- **맞춤 URL:** 설정 `daemon.mcpServer.publicUrl` (반드시 사용해야 함 `https`, or `http` 루프백의 경우) 자체 역방향 프록시를 통해 전달할 때. 프록시의 호스트 이름을 다음에 추가하십시오. `daemon.hostnames` in `config.json` 따라서 DNS 리바인딩 검사가 이를 허용합니다.
 
-| 접근 권한 | 추가되는 기능 |
-| ----------- | --------------------------------------------------------- |
-| 읽기 전용 | 호스트, 작업공간 및 에이전트입니다. |
-| 오케스트레이션 | 에이전트를 시작하고 프롬프트를 보냅니다. |
-| 전체 | 작업공간 생성·보관 및 일정 관리입니다. |
+### 인증
 
-도구 및 프롬프트의 **도구 활성화**는 이 목록을 변경하지 않습니다. 하트비트, 음성, 브라우저 도구처럼 Paseo 자체 에이전트 전용 도구는 표시되지 않습니다.
+`daemon.mcpServer.auth` 두 개의 독립적인 인증 스위치를 제공합니다.
 
-### 토큰
+- **전달자 토큰** (`daemon.mcpServer.auth.bearerTokens`, 기본값 `true`): 클라이언트가 보냅니다. `Authorization: Bearer <token>`. 토큰은 `pmcp_...` 형식이며 생성 시 한 번 표시되며 SHA-256 해시로만 저장됩니다. `$PASEO_HOME/paseo.db`. 토큰을 취소하면 다음 요청 시 액세스가 종료됩니다.
+- **PKCE가 포함된 OAuth 2.1(`S256`)** (`daemon.mcpServer.auth.oauth`, 기본값 `false`): OAuth 검색 메타데이터를 다음 위치에 노출합니다. `/.well-known/oauth-protected-resource` 그리고 `/.well-known/oauth-authorization-server` 무상태 RFC 7591 동적 클라이언트 등록 `POST /oauth/register`. 클라이언트가 열리면 `/oauth/authorize`, 브라우저에 6자리 인증 코드(`ddd-ddd`, 3분 동안 보류) 소유자가 **승인 대기 중** 아래에 연결된 Paseo 클라이언트에서 일치하고 승인합니다. 또는 일회용 10자리 승인 코드(`XXXXX-XXXXX`, 10분 TTL) **OAuth → 승인 코드 생성**에서 브라우저 로그인 페이지에 입력하세요. 토큰 교환은 갱신 토큰 없이 만료되지 않는 Bearer 토큰을 발행합니다. 액세스를 종료하려면 로그인을 취소하세요.
+- **기본 액세스**(`daemon.mcpServer.auth.defaultPermissions`): 둘 다인 경우에만 적용됩니다. `bearerTokens` 그리고 `oauth` 이다 `false`, 빈 상태로 시작됩니다(도구가 노출되지 않음). 이 모드에서는 제시된 토큰이 무시되며 두 스위치가 모두 꺼져 있는 동안에는 터널을 실행할 수 없습니다.
 
-**Bearer 토큰**은 기본적으로 켜져 있습니다. 각 클라이언트는 Paseo에서 생성한 토큰을 `Authorization: Bearer <token>`으로 보내며 해당 토큰의 접근 권한을 얻습니다. Paseo는 토큰을 한 번만 표시하고 해시만 보관합니다. **접근 취소**를 선택하면 다음 요청부터 토큰 접근이 종료됩니다.
+언제 `bearerTokens` or `oauth` 켜져 있거나, 누락되었거나, 알 수 없거나 취소된 토큰 반환 `401` 그리고 절대로 다시 돌아가지 마세요 `defaultPermissions`. 데몬은 Bearer 토큰과 OAuth 로그인을 합쳐 최대 200개의 자격 증명을 저장합니다. 스위치를 끄면 저장된 자격 증명이 유지되므로 해당 스위치를 다시 활성화하면 다시 작동합니다.
 
-Claude Code:
+### 액세스 사전 설정
+
+토큰, OAuth 승인 및 승인 코드는 명시적으로 저장됩니다. [데몬 권한](/docs/server/access-and-permissions) 생성 시 확장되므로 나중에 사전 설정을 업데이트해도 기존 자격 증명이 확장되지 않습니다.
+
+| 프리셋      | 열쇠           | 허가된 권한                          | 노출된 도구 |
+| ----------- | ------------- | -------------------------------------------- | ------------- |
+| 읽기 전용   | `read`        | `daemon.read`, `workspace.read`              | 14            |
+| 오케스트레이션 | `orchestrate` | 추가 `workspace.write`                       | 27            |
+| 전체        | `full`        | 추가 `workspace.manage`, `automation.manage` | 40            |
+
+### 클라이언트 연결
+
+1. **설정 → 호스트 → MCP 서버**를 열고 **MCP 서버 활성화**를 켭니다.
+2. **클라이언트 연결**을 선택하고 앱을 선택합니다. 로컬 앱에 **Bearer 토큰**이 켜져 있으면 가이드에서 토큰을 생성하여 설정 스니펫에 삽입합니다.
+
+지원되는 설정 가이드는 다음과 같습니다.
+
+- **클라우드 클라이언트(OAuth, 터널 또는 사용자 정의 URL 필요):** Claude, ChatGPT, Poke 및 Grok Bot.
+- **로컬 클라이언트(Bearer 토큰 또는 OAuth):** Claude Code, Codex, Cursor, OpenClaw, Hermes Agent 및 기타 MCP 클라이언트.
+
+Bearer 토큰이 있는 Claude Code의 경우:
 
 ```bash
 claude mcp add --transport http paseo http://127.0.0.1:6767/mcp --header 'Authorization: Bearer <token>'
 ```
 
-Codex는 환경 변수에서 토큰을 읽으므로 `config.toml`에 토큰이 저장되지 않습니다.
+Codex의 경우 토큰을 환경 변수에 저장하여 `config.toml` (또한 추가 `PASEO_MCP_TOKEN` 쉘 프로필에):
 
 ```bash
 export PASEO_MCP_TOKEN='<token>'
 codex mcp add paseo --url http://127.0.0.1:6767/mcp --bearer-token-env-var PASEO_MCP_TOKEN
 ```
-
-셸 프로필에도 `PASEO_MCP_TOKEN`을 설정하세요. 이 변수가 없으면 Codex는 `MCP server unavailable … initialization failed`만 보고합니다.
-
-### OAuth
-
-Claude, ChatGPT, Poke, Grok처럼 붙여 넣은 토큰을 보낼 수 없는 클라이언트에는 **OAuth**를 켜세요. **Bearer 토큰**과 함께 사용할 수도 있고 단독으로 사용할 수도 있습니다.
-
-1. 앱에 MCP URL을 추가합니다. 앱이 브라우저에서 Paseo 로그인 페이지를 열고 코드 하나를 표시합니다.
-2. Paseo가 호스트에 연결된 모든 기기에서 로그인 승인을 요청합니다. 동일한 코드가 표시되는지 확인하고 접근 권한을 선택한 다음 **승인**을 선택하세요.
-3. 브라우저가 앱으로 돌아가며, 이제 앱에서 Paseo 도구를 사용할 수 있습니다.
-
-설정에는 로그인한 각 앱이 브라우저가 돌아갈 주소와 함께 **로그인됨**으로 표시됩니다. **접근 취소**를 선택하면 접근이 종료됩니다. 프롬프트를 닫아도 로그인은 3분 동안 **승인 대기 중**에 남으며, **검토**를 선택해 다시 열 수 있습니다.
-
-로그인 페이지에서 승인하려면 **OAuth** 행의 메뉴를 열고 **승인 코드 만들기**를 선택하세요. 로그인 페이지에서 **승인 코드 입력**을 선택하고 코드를 입력합니다. 코드는 로그인 한 건을 승인하며 10분 후 만료됩니다.
-
-클라우드에서 실행되는 앱은 인터넷을 통해 Paseo에 접근하므로 HTTPS 주소가 필요합니다. 설정 안내에서는 **사용자 지정 URL**을 사용하고, 사용자 지정 URL이 설정되지 않았다면 터널 URL을 사용합니다. 터널을 다시 시작하면 새 주소가 생기므로 이전 주소를 저장한 앱은 다시 연결해야 합니다.
-
-**Bearer 토큰**과 **OAuth**가 모두 꺼져 있으면 MCP URL에 접근할 수 있는 모든 클라이언트가 토큰 유무와 관계없이 **기본 접근 권한**을 얻습니다. 토큰은 권한을 추가하지도 제한하지도 않습니다. **기본 접근 권한**의 초기값은 없음이며, 이때 노출되는 도구가 없습니다. 두 옵션이 모두 꺼져 있으면 터널을 실행할 수 없습니다.
-
-## 정신 모델
-
-작업 공간은 작업이 수행되는 위치를 결정합니다. 에이전트의 상위 관계가 작업의 소유자를 결정합니다.
-
-- `workspaceId` 없이 `create_agent`을 호출하는 에이전트는 자체 작업공간에서 하위 에이전트를 얻습니다.
-- `workspaceId`을 전달하면 하위 에이전트를 상위 에이전트에서 분리하지 않고 다른 작업 영역에 배치합니다.
-- 작업 공간이 없는 최상위 MCP 호출자는 새로운 로컬 작업 공간을 얻습니다.
-- 워크트리 격리, 특정 브랜치, 풀 리퀘스트 체크아웃이 필요한 경우 먼저 워크스페이스를 생성하세요.
-
-MCP는 에이전트 분리 도구를 노출하지 않습니다. 분리는 앱이나 CLI에서 수동으로 수행되는 사용자 작업입니다.
-
-## 도구
-
-### 에이전트
-
-| 도구 | 기능 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create_agent` | 에이전트를 생성하고 선택적으로 `workspaceId`로 기존 작업공간에 배치합니다. 작업을 시작하려면 `initialPrompt`를 사용하세요. 완료를 기다리지 않고 반환합니다. 상위 연결이 없는 독립 에이전트에는 `detached: true`를 전달하고, 지속적인 수명 주기 알림을 제어하려면 `subscribe`를 전달하세요(연결된 하위 에이전트는 기본값 `true`, 분리된 경우 `false`). `background: true`는 탭, 기본 목록, 하위 에이전트 트랙 및 알림에서 숨깁니다. 이 값을 생략하면 호출자의 값을 상속합니다. |
-| `send_agent_prompt` | `agentId`와 `prompt`를 사용하여 프롬프트를 보냅니다. 완료를 기다리지 않고 반환하며 구독은 그대로 둡니다(`subscribed: true \| false` 보고). `activeTurnBehavior: "queue"`를 사용하면 일반 프롬프트는 실행 중인 차례가 끝날 때까지 기다립니다. Codex `/compact` 같은 일부 공급자 명령은 활성 차례와 동시에 실행될 수 있습니다. |
-| `subscribe_agent` | 다른 에이전트가 정리 상태(활성 작업이나 PR 감시가 없는 유휴 상태)가 되거나, 오류가 발생하거나, 입력이 필요하거나, 활성 상태에서 닫힐 때 업데이트를 받는 지속 구독을 만듭니다. |
-| `unsubscribe_agent` | 다른 에이전트에 대한 지속 구독을 제거합니다(멱등). |
-| `list_agent_subscriptions` | 호출 에이전트의 활성 지속 에이전트 구독을 나열합니다. |
-| `get_agent_status` | 에이전트의 최신 스냅샷을 반환합니다. |
-| `list_agents` | 호스트 전체의 에이전트를 간결한 행으로 나열합니다(`limit`까지, 기본값 `20`, 최대 `100`, `totalCount` 및 `hasMore` 포함). `query`, `workspaceId`, `cwd`, `statuses`, `labels`, `includeArchived` 또는 `includeBackground: true`로 필터링합니다. `cwd`를 생략하면 호스트 전체를 검색하며, `sinceHours`는 제거되었습니다. |
-| `cancel_agent` | 에이전트의 현재 실행을 중단하지만 에이전트를 활성 상태로 유지합니다. |
-| `archive_agent` | 에이전트를 일시 삭제하고 활성 목록에서 제거합니다. |
-| `kill_agent` | 에이전트 세션을 영구적으로 종료합니다. |
-| `update_agent` | 에이전트 이름, 라벨 또는 모드/모델/사고/기능과 같은 런타임 설정을 업데이트합니다. |
-| `get_agent_activity` | 최근 에이전트 타임라인 항목을 선별된 요약으로 반환합니다. |
-| `set_agent_mode` | 에이전트의 세션 모드를 전환합니다. |
-
-Paseo 에이전트가 생성한 연결된 하위 에이전트는 작업 종료, 오류, 권한 요청 및 활성 상태에서 닫힘 알림을 받도록 지속 구독(`subscribe: true`)으로 시작합니다. 알림을 중단하려면 `subscribe: false`를 설정하거나 `unsubscribe_agent`를 호출하고, 다른 에이전트를 감시하려면 `subscribe_agent`를 호출하세요. 외부 MCP 클라이언트는 `get_agent_status`와 `get_agent_activity`를 사용해 결과를 확인합니다.
-
-### 작업공간
-
-| 도구 | 기능 |
-| --- | --- |
-| `create_workspace` | 로컬 또는 작업 트리로 격리된 작업공간을 만듭니다. 필요하면 초기 `metadata`를 지정할 수 있습니다. 작업 트리는 베이스에서 분기하거나 기존 브랜치 또는 PR을 체크아웃할 수 있습니다. `background: true`는 기록과 ID 접근을 유지하면서 기본 목록 및 사이드바에서 숨깁니다. 생략하면 호출 에이전트의 작업공간 설정을 상속하고 호출자가 없으면 기본값은 false입니다. |
-| `list_workspaces` | 인라인 `metadata` 없이 활성 작업공간을 간결한 행으로 나열합니다(`limit`까지, 기본값 `20`, 최대 `100`, `totalCount` 및 `hasMore` 포함). `query`, `projectId`, `cwd` 또는 `includeBackground: true`로 필터링합니다. |
-| `inspect_workspace` | `metadata`, 브랜치, 레이블, 상태 및 타임스탬프를 포함한 한 작업공간의 전체 세부 정보를 반환합니다. 로컬 호스트에서 현재 작업공간을 검사하려면 `workspaceId`를 생략합니다. |
-| `update_workspace` | 현재 작업공간이나 지정한 작업공간의 `title`(`null`이면 제목 삭제)과 구조화된 `metadata`를 개별적으로 또는 함께 업데이트합니다. 메타데이터는 최상위 키별로 값을 교체하며, 값이 `null`이면 해당 키를 삭제합니다. |
-| `rename_workspace` | 현재 또는 지정된 작업공간의 사용자 표시 이름을 변경합니다. |
-| `archive_workspace` | 작업공간과 해당 작업공간이 소유한 세션을 보관합니다. |
-
-작업 트리 격리의 경우 `create_workspace`은 앱과 동일한 유용한 선택(베이스에서 분기, 기존 분기 확인 또는 끌어오기 요청 확인)을 허용합니다. 작업 트리는 작업공간 수명 주기의 구현 세부 사항으로 남아 있습니다.
-
-작업공간 `metadata`는 문자열 키에 임의의 JSON 값을 저장하며 데몬을 다시 시작해도 유지됩니다. 자주 사용하는 키로는 `issues`(이슈 URL이나 참조의 배열), `body`, `summary`, `notes`가 있으며, 워크플로에 필요한 키를 직접 추가할 수도 있습니다. `update_workspace`에서 키의 값으로 `null`을 전달하면 해당 키가 삭제됩니다.
-
-### 작업공간 스크립트
-
-이러한 도구는 작업 영역의 `paseo.json`에 구성된 스크립트를 관리합니다. 각각에는 명시적인 `workspaceId`이 필요합니다. 시작 및 중지에도 구성된 `scriptName`이 필요합니다.
-
-| 도구 | 기능 |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `list_workspace_scripts` | 수명 주기, 터미널, 포트, 프록시 URL 및 상태 메타데이터와 함께 구성된 스크립트를 나열합니다. |
-| `start_workspace_script` | Paseo의 관리형 실행 프로그램을 통해 구성된 스크립트를 시작하세요.                             |
-| `stop_workspace_script` | 감독되는 터미널을 통해 실행 중인 스크립트를 중지합니다.                                  |
-
-`paseo.json` 구성은 [Git 작업 트리](/docs/worktrees#scripts-and-services)를 참조하세요.
-
-### 터미널
-
-| 도구 | 기능 |
-| ------- | -------------------------------------------------- |
-| `list_terminals` | 하나의 작업 디렉터리 또는 모든 작업 디렉터리에 대한 터미널 세션을 나열합니다. |
-| `create_terminal` | 작업 디렉터리에 대한 터미널 세션을 만듭니다.                           |
-| `kill_terminal` | 터미널 세션을 종료합니다.                                                     |
-| `capture_terminal` | 터미널 세션에서 일반 텍스트 출력을 캡처합니다.                           |
-| `send_terminal_keys` | 터미널 세션에 텍스트 또는 특수 키 토큰을 보냅니다.                       |
-
-### 일정 및 하트비트
-
-둘 다 동일한 cron 엔진을 사용하지만 의도적으로 다른 인터페이스를 사용합니다.
-
-| 도구 | 기능 |
-| ------ | -------------------------------------------------- |
-| `create_schedule` | 실행될 때마다 새 에이전트를 시작하는 크론 일정을 만듭니다.                 |
-| `list_schedules` | 데몬이 관리하는 새 에이전트 일정을 나열합니다.                              |
-| `inspect_schedule` | 일정과 해당 실행 기록을 검사합니다.                                      |
-| `pause_schedule` | 활성 일정을 일시 중지합니다.                                                    |
-| `resume_schedule` | 일시 중지된 일정을 재개합니다.                                                    |
-| `update_schedule` | 일정의 크론, 프롬프트, 에이전트 설정, 제한 또는 기타 설정을 변경합니다. |
-| `schedule_logs` | 일정에 대한 최근 실행 및 출력을 반환합니다.                                |
-| `run_schedule_once` | cron을 변경하지 않고 하나의 새 에이전트 일정 실행을 시작합니다.                  |
-| `delete_schedule` | 신규 에이전트 일정을 영구적으로 삭제합니다.                                     |
-| `create_heartbeat` | 반복되는 cron 지원 프롬프트를 현재 에이전트로 보냅니다.                  |
-| `delete_heartbeat` | 현재 에이전트의 하트비트 중 하나를 삭제합니다.                                |
-
-MCP 하트비트는 임시적이므로 생성하거나 삭제합니다. 변경하려면 삭제하고 대체 항목을 만드세요. 일시 중지, 재개, 업데이트, 검사, 로그 및 한 번 실행은 새 에이전트 일정에만 적용됩니다.
-
-새 에이전트 실행 작업공간은 각 실행이 끝날 때 기본적으로 보관됩니다. 이후 실행 작업공간을 활성 상태로 [유지하려면](/docs/schedules#keep-run-workspaces) `create_schedule`이나 `update_schedule`에 `archiveOnFinish: false`를 전달하세요. 앱에서는 **완료 시 보관** 옵션입니다.
-
-### 에이전트 프로필
-
-| 도구 | 기능 |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `list_profiles` | 호스트에 저장된 에이전트 프로필을 메모와 실행 설정을 포함해 반환합니다. 사용량 보고가 활성화된 경우 일치하는 프로필은 `usageReportIds`를 통해 최상위 `usage` 맵의 할당량 및 잔액 보고서를 참조합니다. 구성된 프로필이 없으면 빈 목록을 반환합니다. |
-
-위임하기 전에 각 프로필의 `notes`를 읽고, 사용자가 지정한 프로필이나 작업에 맞는 프로필을 선택하세요. 설정 및 메모 예시는 [에이전트 프로필](/docs/agent-profiles)을 확인하세요.
-
-`create_agent`에는 프로필 매개변수가 없으며 `provider/model` 쌍이 필요합니다. 프로필에 모델이 없으면 해당 공급자에 대해 `list_models`를 호출하고, 작업에 사용할 수 있는 모델을 선택한 후 시작하세요. 선택한 프로필의 값을 실행 요청에 적용합니다.
-
-| 프로필 필드 | `create_agent` 필드 |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| `provider`와 선택적 `model` | 저장되거나 검색된 모델 ID를 사용하는 `provider/model` 형식의 `provider` |
-| `modeId` | `settings.modeId` |
-| `thinkingOptionId` | `settings.thinkingOptionId` |
-| `systemPrompt` | `settings.systemPrompt` |
-| `options` | `settings.features` |
-| `notes` | 오케스트레이터의 선택 지침이며, 실제 작업은 `initialPrompt`에 입력 |
-
-없는 선택적 설정은 생략하세요. 적합한 프로필이 없으면 공급자 검색으로 사용 가능한 설정을 선택하세요.
-
-### 제공업체
-
-| 도구 | 기능 |
-| ------------------ | ----------------------------------------------------------------- |
-| `list_providers` | 구성된 에이전트 제공자, 가용성 및 모드를 나열합니다.         |
-| `list_models` | 에이전트 제공업체의 모델을 나열합니다.                                |
-| `inspect_provider` | 컴팩트 공급자 기능과 초안 기능 설정을 검사합니다. |
-
-### 권한
-
-| 도구 | 기능 |
-| ------------- | ------------------------------------------------- |
-| `list_pending_permissions` | 에이전트 전반에 걸쳐 보류 중인 권한 요청을 반환합니다. |
-| `respond_to_permission` | 보류 중인 권한 요청을 승인하거나 거부합니다.     |
-
-### 브라우저
-
-브라우저 자동화는 선택 사항이며 탭 열기, 페이지 읽기, 클릭, 입력 및 스크린샷 촬영을 위한 도구를 추가합니다. [브라우저 도구 참조](/docs/browser-tools)를 확인하세요.
-
-### 음성
-
-| 도구 | 기능 |
-| ------- | --------------------------------------------------------------- |
-| `speak` | 데몬 관리 음성 출력을 통해 텍스트를 말합니다. 음성 지원 세션에서만 사용할 수 있습니다. |

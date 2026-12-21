@@ -1,18 +1,18 @@
 ---
-title: SDK recipes
-description: Complete patterns for issue integrations, parallel review, resident agents, and safe temporary-agent cleanup.
+title: Recipes
+description: Complete TypeScript SDK patterns for issue integrations, parallel review, resident agents, and temporary-agent cleanup.
 nav: Recipes
-order: 56
-category: Guides
+order: 343
+category: Automate
 ---
 
-# SDK 레시피
+# 레시피
 
-예에서는 공개 패키지 루트에서 가져온 연결된 `client`을 사용합니다.
+각 예는 연결된 것으로 가정합니다. `client` 으로 생성됨 `createPaseoClient()` 에서 `@getpaseo/client`. 참조 [타입스크립트 SDK](/docs/sdk) 연결하고 [타입스크립트 SDK API](/docs/reference/sdk) 완전한 서명을 위해.
 
 ## 문제를 눈에 보이는 작업으로 전환
 
-문제를 선택한 후:
+저장소 작업 공간을 열고 트래커 메타데이터로 태그가 지정된 에이전트를 시작합니다.
 
 ```ts
 type Issue = {
@@ -46,9 +46,11 @@ async function startIssue(issue: Issue) {
 }
 ```
 
-통합에서 반환된 ID를 유지합니다. 다음 웹훅 또는 페이지 로드 시 중복을 생성하는 대신 `workspaces.ref()` 및 `agents.ref()`을 사용하여 핸들을 복구합니다.
+통합에서 반환된 ID를 유지합니다. 다음 웹훅 또는 페이지 로드 시 다음을 사용하여 핸들을 복구합니다. `workspaces.ref()` 그리고 `agents.ref()` 중복을 만드는 대신. 참조 [에이전트 및 작업 영역](/docs/sdk/agents-and-workspaces) 작업 공간 재사용 및 작업 트리 격리를 위해.
 
 ## 병렬 리뷰어 실행
+
+여러 제공업체에 걸쳐 여러 에이전트를 실행하고 모든 검토가 완료될 때까지 기다립니다.
 
 ```ts
 const prompts = [
@@ -77,7 +79,11 @@ for (const result of results) {
 }
 ```
 
+최종 답변을 기다리지 않고 각 리뷰어의 진행 상황을 스트리밍하려면 다음과 같이 타임라인을 구독하세요. [공급자 및 이벤트](/docs/sdk/providers-and-events).
+
 ## 프로세스를 다시 시작해도 상주 역할을 유지합니다.
+
+새 에이전트를 만들기 전에 라벨을 사용하여 기존 에이전트를 찾으세요.
 
 ```ts
 async function getPlanner() {
@@ -107,6 +113,8 @@ const plan = await planner.run("Plan the next small, shippable improvement.");
 라벨은 애플리케이션 소유의 메타데이터입니다. 여러 도구가 동일한 데몬에서 에이전트를 관리할 수 있는 경우 네임스페이스 키입니다.
 
 ## 임시 에이전트 정리
+
+단기 에이전트를 추적하고 보관합니다. `finally`:
 
 ```ts
 const temporaryAgents = [];

@@ -36,6 +36,14 @@ test('renders Markdown pipe tables as semantic HTML tables', () => {
   assert.match(html, /<td><code>mode<\/code><\/td>/);
 });
 
+test('renders entry directives with their explicit anchor IDs', () => {
+  const markdown = ':::entry[`paseo run` — 에이전트 생성 {#paseo-run}]\n본문\n:::';
+  const html = renderMarkdown(markdown);
+  assert.match(html, /<section class="directive directive-entry" id="paseo-run">/);
+  assert.doesNotMatch(html, /\{#paseo-run\}/);
+  assert.match(html, /<\/section>/);
+});
+
 test('rewrites only Paseo documentation links to mirror paths', () => {
   assert.equal(rewriteInternalLink('/docs/workspaces'), './workspaces.html');
   assert.equal(rewriteInternalLink('https://paseo.sh/docs/hub/quickstart'), './hub/quickstart.html');

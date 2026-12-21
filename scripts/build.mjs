@@ -23,7 +23,7 @@ function inline(text, currentSlug = 'index', pageSlugs) {
   return html;
 }
 export function renderMarkdown(markdown, currentSlug = 'index', pageSlugs, sourceHeadingIds, headingAliases = {}) {
-  const lines = markdown.split(/\r?\n/); let html = ''; let code = false; let list = false; let headingIndex = 0;
+  const lines = markdown.split(/\r?\n/); let html = ''; let code = false; let list = false; let headingIndex = 0; let directiveDepth = 0;
   const closeList = () => { if (list) { html += '</ul>'; list = false; } };
   const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
   for (let index = 0; index < lines.length; index++) {
@@ -33,7 +33,17 @@ export function renderMarkdown(markdown, currentSlug = 'index', pageSlugs, sourc
     const separator = lines[index + 1]?.match(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/);
     const heading = line.match(/^(#{1,6})\s+(.+)$/);
     const item = line.match(/^[-*]\s+(.+)$/);
-    if (line.startsWith('|') && separator) {
+    const directive = line.match(/^:::([A-Za-z][\w-]*)(?:\[(.*)\])?\s*$/);
+    if (directive) {
+      closeList();
+      const explicit = directive[2]?.match(/^(.*?)\s+\{#([^}]+)\}\s*$/);
+      const label = explicit ? explicit[1] : directive[2];
+      const id = explicit?.[2];
+      html += `<section class="directive directive-${escape(directive[1])}"${id ? ` id="${escape(id)}"` : ''}>${label ? `<div class="directive-label">${inline(label, currentSlug, pageSlugs)}</div>` : ''}`;
+      directiveDepth++;
+    }
+    else if (line.trim() === ':::' && directiveDepth) { closeList(); html += '</section>'; directiveDepth--; }
+    else if (line.startsWith('|') && separator) {
       closeList(); const header = cells(line); index += 2; const rows = [];
       while (index < lines.length && lines[index].startsWith('|')) { rows.push(cells(lines[index])); index++; }
       index--; html += `<table><thead><tr>${header.map((cell) => `<th>${inline(cell, currentSlug, pageSlugs)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${inline(cell, currentSlug, pageSlugs)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -43,7 +53,7 @@ export function renderMarkdown(markdown, currentSlug = 'index', pageSlugs, sourc
     else if (!line.trim()) { closeList(); }
     else { closeList(); html += `<p>${inline(line, currentSlug, pageSlugs)}</p>`; }
   }
-  closeList(); return html;
+  closeList(); while (directiveDepth > 0) { html += '</section>'; directiveDepth--; } return html;
 }
 const docs = (await files(contentDir)).filter((file) => file.endsWith('.md'));
 const headingIdsBySlug = JSON.parse(await readFile('scripts/source-heading-ids.json', 'utf8'));

@@ -1,16 +1,19 @@
 ---
-title: Build a sidebar view
-description: Replace the content of Paseo's sidebar with your own React Native view.
+title: Sidebar views
+description: Replace Paseo's sidebar content with your own React Native view.
 nav: Sidebar views
-order: 47
-category: Guides
+order: 52
+category: Extend
 ---
 
-# 사이드바 보기 만들기
+# 사이드바 보기
 
-사이드바 보기는 Paseo의 헤더와 푸터 사이 콘텐츠를 대체합니다. 테마 토큰, 활성 엔터티 ref 및 탐색 메서드를 받은 뒤 자체 React Native UI를 렌더링합니다. 프로젝트, 작업 기반 에이전트, 중첩 에이전트 및 라벨 폴더를 시험해 보려면 [sidebar-views 예제](https://github.com/getpaseo/paseo/tree/main/plugin-examples/sidebar-views)를 설치하세요.
+사이드바 보기는 Paseo의 머리글과 바닥글 사이의 콘텐츠를 대체합니다. 테마 토큰을 받습니다.
+활성 엔터티 참조 및 탐색 방법을 사용하고 자체 React Native UI를 렌더링합니다. 설치하다
+[사이드바 뷰 예시](https://github.com/getpaseo/paseo/tree/main/plugin-examples/sidebar-views)
+프로젝트, 작업 기반 에이전트, 중첩 에이전트 및 레이블 폴더를 사용해 보세요.
 
-## 보기 등록
+## 뷰 등록
 
 ```tsx
 import type {
@@ -58,13 +61,22 @@ export default function contribute(client: PluginClientContext) {
 }
 ```
 
-등록하면 **설정 > 사이드바 > 사이드바 보기** 아래에 옵션이 추가됩니다. 사용자가 이를 선택하며, 플러그인을 설치해도 현재 선택된 보기는 그대로 유지됩니다. 헤더 탐색, 플러그인 헤더 항목, 콜아웃 및 푸터는 계속 표시됩니다. 보기가 없거나 비활성화되면 기본 보기로 대체됩니다. 보기에서 예외가 발생하면 **기본 보기 사용**이 있는 자리표시자가 표시됩니다.
+등록하면 **설정 → 사이드바 → 사이드바 보기**에 옵션이 추가됩니다. 사용자가 선택합니다.
+플러그인을 설치하면 현재 보기가 선택된 상태로 유지됩니다. 헤더 탐색, 플러그인 헤더 항목,
+설명선과 바닥글은 계속 표시됩니다. 누락되거나 비활성화된 보기는 기본 보기로 대체됩니다.
+던지는 보기에는 **기본 보기 사용**이 포함된 자리 표시자가 표시됩니다.
 
-보기는 연결된 호스트 전체에서 한 번 렌더링됩니다. `active.workspace`와 `active.agent`는 ref 또는 `null`입니다. ref와 함께 `navigation.openWorkspace`, `openAgent`, `openTerminal` 또는 `openProject`를 사용하세요. `openProject`는 새 작업공간 흐름을 시작합니다. 탐색하면 컴팩트 사이드바가 닫힙니다. 직접 구현한 탐색 뒤에는 `dismiss()`를 호출하세요.
+뷰는 연결된 호스트 전체에서 한 번 렌더링됩니다. `active.workspace` 그리고 `active.agent` 심판이거나
+`null`. 사용 `navigation.openWorkspace`, `openAgent`, `openTerminal` or `openProject` 심판과 함께;
+`openProject` 새 작업공간 흐름을 시작합니다. 탐색을 수행하면 컴팩트 사이드바가 닫힙니다. 전화
+`dismiss()` 탐색 후에는 직접 구현합니다.
 
-## ref 쿼리 및 각 행 읽기
+## 쿼리 참조, 각 행 읽기
 
-`useWorkspaces`, `useAgents`, `useProjects` 및 `useTerminals`는 변경 불가능한 ref 배열을 반환합니다. ref에는 `kind`, `hostId`, `id` 및 호스트 간 `key`가 있습니다. 같은 엔터티는 앱 세션 동안 동일하게 고정된 ref를 유지합니다. 행 안에서 이를 `useWorkspace`, `useAgent`, `useProject` 또는 `useTerminal`에 전달하세요. 삭제된 엔터티는 `null`을 반환합니다.
+`useWorkspaces`, `useAgents`, `useProjects` 그리고 `useTerminals` 불변의 참조 배열을 반환합니다.
+심판은 `kind`, `hostId`, `id` 그리고 크로스 호스트 `key`. 같은 존재가 같은 것을 동결 상태로 유지합니다.
+앱 세션에 대한 참조입니다. 그것을 전달 `useWorkspace`, `useAgent`, `useProject` or `useTerminal`
+행 내부. 삭제된 엔터티가 반환됩니다. `null`.
 
 ```tsx
 const projects = useProjects({ orderBy: "displayName" }); // Includes empty projects.
@@ -78,11 +90,19 @@ const folders = useWorkspaces({
 });
 ```
 
-모든 쿼리는 `hosts`(서버 ID), `where`, `orderBy` 및 `groupBy`를 받습니다. 연결된 모든 호스트를 쿼리하려면 `hosts`를 생략하세요. `orderBy`는 스냅샷 필드, `[field, "asc" | "desc"]` 또는 비교 함수를 받습니다. null 필드는 마지막에 정렬됩니다. 데이터가 변경될 때 실행되므로 비교 함수는 저렴하게 유지하세요. `groupBy`는 문자열, `{ key, title?, color? }` 또는 이러한 값의 배열을 반환합니다. 그룹화된 결과에는 `key`, `title`, `color` 및 `items`가 있습니다. 그룹은 정렬 후 처음 나타난 순서를 따르며, 중복 키는 첫 번째 제목을 사용합니다. 빈 배열을 반환하면 항목이 어느 그룹에도 포함되지 않습니다.
+모든 쿼리가 허용됩니다. `hosts` (서버 ID), `where`, `orderBy` 그리고 `groupBy`. 생략 `hosts` 쿼리하다
+연결된 모든 호스트. `orderBy` 스냅샷 필드를 허용합니다. `[field, "asc" | "desc"]`, or a
+비교기. Null 필드는 마지막으로 정렬됩니다. 비교기를 저렴하게 유지하십시오. 데이터가 변경되면 실행됩니다.
+`groupBy` 문자열을 반환합니다. `{ key, title?, color? }`, 또는 이들의 배열입니다. 그룹화된 결과에는
+`key`, `title`, `color` 그리고 `items`. 그룹은 정렬 후 첫 번째 표시를 따릅니다. 중복 키
+첫 번째 제목을 사용하세요. 빈 배열은 항목을 그룹에 넣지 않습니다.
 
-변경되지 않은 ref 시퀀스는 배열 정체성을 유지합니다. 그룹도 메타데이터와 항목 시퀀스가 같으면 정체성을 유지합니다. 작업공간 상태가 변경되면 목록을 다시 렌더링하지 않고 해당 행이 업데이트됩니다. 그룹화가 변경되면 영향받는 그룹이 업데이트됩니다. 인라인 쿼리 객체와 함수도 직접 구독을 관리하지 않고 사용할 수 있습니다.
+변경되지 않은 참조 시퀀스는 배열 ID를 유지합니다. 그룹은 다음과 같은 경우에도 정체성을 유지합니다.
+메타데이터와 항목 순서는 동일하게 유지됩니다. 작업공간 상태 변경은 해당 행을 업데이트하지 않고 업데이트합니다.
+목록을 다시 렌더링합니다. 그룹화 변경은 영향을 받는 그룹을 업데이트합니다. 인라인 쿼리 개체
+및 기능은 구독을 직접 관리하지 않고도 작동됩니다.
 
-엔터티 훅은 선택 함수와 선택적 동등성 함수를 받습니다.
+엔터티 후크는 선택기와 선택적 동등 기능을 허용합니다.
 
 ```tsx
 const workspace = useWorkspace(ref); // Interned snapshot, compared by identity.
@@ -90,19 +110,39 @@ const name = useWorkspace(ref, (item) => ({ title: item.title })); // Shallow eq
 const selected = useWorkspace(ref, selector, equals);
 ```
 
-선택 함수가 없으면 사용자 지정 동등성 함수가 스냅샷을 받습니다. 선택 함수가 있으면 선택 결과를 받습니다. 기존 작업공간 패널은 호스트 로컬 문자열 ID를 `useWorkspace` 및 `useAgent`에 계속 전달할 수 있습니다. 여러 호스트에 걸친 보기에는 ref를 사용하세요. `useHosts()`는 기존 `serverId`, `label` 및 연결 `status` 필드를 유지합니다.
+선택기가 없으면 사용자 정의 동등성은 스냅샷을 수신합니다. 선택기를 사용하면 선택 항목을 받습니다.
+기존 작업 공간 패널은 계속해서 호스트-로컬 문자열 ID를 전달할 수 있습니다. `useWorkspace` 그리고
+`useAgent`. 호스트에 걸쳐 있는 뷰에 대한 참조를 선호합니다. `useHosts()` 기존의 것을 유지합니다
+`serverId`, `label` 그리고 연결 `status` 필드.
 
-작업공간 스냅샷에는 `project`(어떤 프로젝트에도 속하지 않는 작업공간에서는 null), `pinnedAt`, `labels`, `metadata`, `background`, `branch`, `lastPromptAt`, `parentAgent` 및 `createdAt`(이전 호스트에서는 null)이 포함됩니다. `parentWorkspace`는 같은 호스트에서 이 작업공간을 만든 에이전트가 속한 작업공간의 ref입니다. 앱에는 Paseo 0.18이 필요합니다. 루트 작업공간처럼 호스트에 상위 항목이 기록되어 있지 않으면 null입니다. 상위 작업공간이 보관됐을 수 있으므로 `useWorkspace`가 null을 반환할 수도 있습니다. `useWorkspaces({ where: (item) => item.parentWorkspace?.key === reference.key })`로 디스패치된 작업공간을 중첩하세요. Paseo가 표시하는 상태를 나타내려면 `indicator`와 현지화된 `indicatorLabel`을 사용하세요. `status`는 원시 데몬 상태로 유지됩니다. 에이전트 스냅샷에는 해당 작업공간과 상위 ref, `background`, `backgroundWork.count`가 포함됩니다. 프로젝트 스냅샷은 `displayName`, `rootPath`, `kind` 및 `iconRevision`을 제공합니다.
+작업공간 스냅샷에는 다음이 포함됩니다. `project` (프로젝트에 속하지 않는 작업공간의 경우 null) `pinnedAt`,
+`labels`, `metadata`, `background`, `branch`, `lastPromptAt`, `parentAgent` 그리고 `createdAt` (무효
+이전 호스트). `parentWorkspace` 심판이다
+동일한 호스트에서 에이전트가 이 작업 영역을 만든 작업 영역입니다. 이 앱에는 Paseo 0.18이 필요합니다.
+루트 작업공간의 경우 호스트가 상위 항목을 기록하지 않으면 null입니다. 상위 항목이 보관될 수 있으므로 `useWorkspace` 할 수 있다
+null을 반환합니다. Nest 파견 작업 공간
+`useWorkspaces({ where: (item) => item.parentWorkspace?.key === reference.key })`. 사용
+`indicator` 그리고 현지화된 `indicatorLabel` Paseo가 보여주는 상태를 표시합니다. `status` 원시 데몬으로 남아 있음
+상태. 에이전트 스냅샷에는 작업 영역과 상위 참조가 포함됩니다. `background`, 그리고
+`backgroundWork.count`. 프로젝트 스냅샷은 다음을 제공합니다.
+`displayName`, `rootPath`, `kind` 그리고 `iconRevision`.
 
 ## 터미널 나열
 
-터미널 예제는 호스트를 선택하고, 해당 터미널을 나열하며, 터미널 탭에 포커스를 맞추고, 핸들을 통해 터미널을 닫습니다. `useTerminals({ hosts: [hostId] })`에는 `terminalCollection`을 알리는 호스트가 필요합니다. 지원하지 않는 쿼리 대상 호스트에서는 터미널 판독기가 호스트 업데이트 오류를 던지지만 다른 엔터티 훅은 계속 작동합니다. 사용자가 다른 호스트를 선택할 수 있도록 호스트 선택을 오류 경계 밖에 두세요. 연결된 모든 호스트에 기능이 있도록 요구하려면 `hosts`를 생략하세요.
+터미널 예에서는 호스트를 선택하고, 해당 터미널을 나열하고, 터미널 탭에 초점을 맞춘 다음 닫습니다.
+손잡이를 통해 터미널. `useTerminals({ hosts: [hostId] })` 호스트 광고가 필요합니다
+`terminalCollection`. 지원되지 않는 쿼리에 대해 터미널 리더에서 업데이트 호스트 오류가 발생합니다.
+호스트; 다른 엔터티 후크는 계속 작동합니다. 오류 경계 외부에 호스트 선택을 유지하여
+사용자는 다른 호스트를 선택할 수 있습니다. 생략 `hosts` 연결된 모든 호스트에 기능이 필요합니다.
 
-터미널 스냅샷에는 `workspace`, `title`, `isScript` 및 `createdAt`이 포함됩니다. 타임스탬프 추적 이전부터 워커가 활성 상태로 유지한 터미널은 `createdAt: null`입니다. 스크립트 소유권은 작업공간 스크립트 런타임 항목을 따릅니다. 호스트 관찰은 터미널 생성, 종료, 제목 변경 및 재연결을 따르며 마지막 플러그인 구독자가 떠나면 해제됩니다.
+터미널 스냅샷에는 다음이 포함됩니다. `workspace`, `title`, `isScript` 그리고 `createdAt`. 터미널이 살아있다
+타임스탬프 추적 이전의 작업자가 `createdAt: null`. 스크립트 소유권은 다음과 같습니다.
+작업공간 스크립트 런타임 항목. 호스트 관찰은 터미널 생성, 폐쇄, 제목을 따릅니다.
+마지막 플러그인 가입자가 떠날 때 변경하고 다시 연결하고 해제합니다.
 
-## ref로 작업 수행
+## 심판에 따라 행동
 
-`usePaseo()`는 ref 기반 작업을 ref의 호스트로 라우팅합니다.
+`usePaseo()` 참조 기반 작업을 참조의 호스트로 라우팅합니다.
 
 ```tsx
 const paseo = usePaseo();
@@ -118,27 +158,37 @@ paseo.terminals.ref(terminalRef).focus();
 await paseo.terminals.ref(terminalRef).kill();
 ```
 
-작업공간 및 에이전트 핸들은 기존 메서드를 유지합니다. 새 라벨을 할당하면 라벨이 생성되고, 기존 라벨을 할당하면 색상이 유지됩니다. 라벨 폴더 예제는 대상 라벨을 추가한 뒤 소스 라벨을 제거하므로 할당에 실패해도 원래 폴더가 보존됩니다. 이동 제스처와 오류 표시는 예제가 직접 소유합니다.
+작업공간 및 에이전트 핸들은 기존 방법을 유지합니다. 새 라벨을 지정하면 라벨이 생성됩니다.
+기존 레이블을 할당하면 해당 색상이 유지됩니다. 라벨 폴더 예시는 대상을 추가합니다.
+소스를 제거하기 전에 실패한 할당은 원래 폴더를 유지합니다. 그것은 소유하고 있습니다
+동작 및 오류 표시를 이동합니다.
 
-## 기기에 레이아웃 선택 사항 유지
+## 기기에서 레이아웃 선택 유지
 
-접힌 폴더 또는 수동 순서에는 `scope: "device"`를 사용하는 [설정 문서](reference.md#settings-screens)를 정의하세요. `useSettings`는 호스트 설정과 동일한 리비전 기반 API를 통해 이를 읽고 씁니다. 기기 문서는 설치본과 설정 ID에 속하고 앱 실행 간에 지속되며 해당 설치본의 클라이언트 표면 전체에서 공유됩니다. 다른 기기에는 동기화되지 않습니다. 클라이언트가 데몬을 통해 공유해야 하는 데이터에는 `scope: "host"`를 사용하세요.
+정의하다 [설정 문서](/docs/reference/plugins#settings-screens) 와 `scope: "device"` 접힌 경우
+폴더 또는 수동 주문. `useSettings` 동일한 개정 기반 API를 통해 읽고 씁니다.
+호스트 설정으로. 장치 문서는 설치 및 설정 ID에 속하며 계속 유지됩니다.
+앱이 실행되고 해당 설치의 클라이언트 표면 전체에서 공유됩니다. 동기화되지 않았습니다
+다른 장치에. 사용 `scope: "host"` 데이터 클라이언트의 경우 데몬을 통해 공유해야 합니다.
 
-## 앱의 밀도 맞추기
+## 앱의 밀도를 일치시키세요
 
-React Native 기본 구성 요소로 렌더링하세요. SDK는 사이드바 보기 행, 섹션, 목록, 배지 또는 드래그 도우미를 내보내지 않습니다. 기존 헤더/푸터 항목 키트는 별도의 표면입니다.
+React Native 프리미티브를 사용하여 렌더링합니다. SDK는 사이드바 보기 행, 섹션, 목록을 내보내지 않습니다.
+배지 또는 드래그 도우미. 기존 머리글/바닥글 항목 키트는 별도의 표면입니다.
 
-조밀한 행에는 최소 높이 28, 가로 패딩 12, 줄 높이 16인 12포인트 기본 라벨과 11포인트 보조 라벨을 사용하세요. 다음 제공 토큰을 사용하세요.
+조밀한 행의 경우 최소 높이 28, 가로 패딩 12, 12포인트 기본 레이블을 사용합니다.
+16포인트 라인 높이와 11포인트 보조 라벨이 있습니다. 다음과 같은 제공된 토큰을 사용하세요.
 
-| 행 요소 | 테마 토큰 |
-| ------- | --------- |
-| 기본 라벨 | `colors.foreground` |
+| 행 요소                      | 테마 토큰              |
+| -------------------------------- | ------------------------ |
+| 기본 라벨                    | `colors.foreground`      |
 | 보조 라벨, 섹션 제목 | `colors.foregroundMuted` |
-| 선택된 행 채우기 | `colors.surface2` |
-| 구분선 | `colors.border` |
-| 작업 또는 포커스 강조 | `colors.accent` |
-| 성공 표시기 | `colors.statusSuccess` |
-| 입력 필요 표시기 | `colors.statusWarning` |
-| 실패 표시기 | `colors.statusDanger` |
+| 선택한 행 채우기                | `colors.surface2`        |
+| 구분 기호                        | `colors.border`          |
+| 액션 또는 포커스 악센트           | `colors.accent`          |
+| 성공 지표                | `colors.statusSuccess`   |
+| 입력 표시가 필요합니다            | `colors.statusWarning`   |
+| 실패 표시기                | `colors.statusDanger`    |
 
-누를 수 있는 행에는 접근성 라벨을 지정하고 터치 레이아웃에서는 제어 항목을 표시하세요. 예제는 플러그인이 소유한 구성 요소와 보기에 전달된 토큰만 사용합니다.
+누를 수 있는 행에 접근 가능한 라벨을 지정하고 터치 레이아웃에 컨트롤을 표시합니다. 예제에서는 다음을 사용합니다.
+플러그인 소유 구성요소와 뷰에 전달된 토큰만 해당됩니다.
