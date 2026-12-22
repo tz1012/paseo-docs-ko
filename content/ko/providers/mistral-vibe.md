@@ -20,20 +20,20 @@ Mistral Vibe는 Paseo에 내장되어 있으며 기본적으로 활성화되어 
 
    macOS 또는 Linux에 스크립트를 설치합니다.
 
-   ``배쉬
-   컬 -LsSf https://mistral.ai/vibe/install.sh | 강타
+   ```bash
+   curl -LsSf https://mistral.ai/vibe/install.sh | bash
    ```
 
    [uv](https://docs.astral.sh/uv/), macOS, Linux 또는 Windows의 경우:
 
-   ``배쉬
-   uv 도구 설치 --python 3.14 mistral-vibe
+   ```bash
+   uv tool install --python 3.14 mistral-vibe
    ```
 
    macOS 또는 Linux의 홈브루:
 
-   ``배쉬
-   양조 설치 mistral-vibe
+   ```bash
+   brew install mistral-vibe
    ```
 
 2. 실행 `vibe --setup` 터미널에서 로그인하세요.
@@ -91,17 +91,16 @@ Vibe는 다음과 같은 경우 **자동 승인**을 숨깁니다. `enable_auto_
 - **API · 월간**은 귀하의 API 허용량입니다.
 - **추가 사용량** 및 **API 추가 사용량**은 각 허용량에 대해 종량제 활성화 여부를 보여줍니다.
 
-Paseo가 Mistral API 키를 찾으면 카드가 나타납니다. 여기에는 Mistral이 귀하의 계정에 대해 반환하는 항목만 표시됩니다.
+Paseo가 Mistral Vibe 계정 로그인 또는 API 키를 찾으면 카드가 나타납니다. 여기에는 Mistral이 계정에 대해 반환하는 항목만 표시됩니다.
 
-Paseo는 Mistral API 키를 읽고 절대 변경하지 않습니다. 다음 장소를 순서대로 확인합니다.
+Paseo는 Vibe의 기존 자격 증명을 읽으며 수정하거나 갱신하지 않습니다. Vibe 자체의 인증 우선순위(`VIBE_AUTH_MECHANISM`, `MISTRAL_API_KEY`, `$VIBE_HOME/auth_mechanism.json`)를 따릅니다.
 
-1. `MISTRAL_API_KEY` 데몬 환경에서.
-2. `$VIBE_HOME/.env`, 이는 `~/.vibe/.env` 기본적으로.
-3. macOS 키체인.
+- **계정 로그인(`vibe --setup`, OIDC)**: macOS 키체인 또는 Linux Secret Service(`secret-tool` 사용)의 `ai.mistral.vibe.oidc` 항목과 `$VIBE_HOME/oidc_tokens.json`(헤드리스 Linux, SSH를 통한 macOS 또는 `VIBE_TOKEN_STORE=file`에서 사용)을 읽습니다. OIDC ID 토큰이 만료되었다면 `vibe`를 실행하거나 Mistral Vibe 에이전트를 시작해 갱신하세요.
+- **API 키**: 데몬 환경의 `MISTRAL_API_KEY`, `$VIBE_HOME/.env`(기본값은 `~/.vibe/.env`), macOS 키체인 또는 Linux Secret Service(`secret-tool` 사용)의 `ai.mistral.vibe` 항목 순으로 확인합니다.
 
-리눅스와 윈도우에서는 `vibe --setup` API 키를 시스템 키링에 저장합니다. 그것은 사용한다 `$VIBE_HOME/.env` 키링이 실패한 경우에만. Paseo는 Linux 또는 Windows 키링을 읽지 않습니다. 그곳에서 사용량 카드를 보려면 다음을 설정하세요. `MISTRAL_API_KEY` 데몬 환경에서 또는 추가 `$VIBE_HOME/.env`.
+Windows에서 `vibe --setup`은 암호화 키와 API 키를 Windows 자격 증명 관리자에 보관하며 Paseo는 이를 읽지 않습니다. Windows에서 사용량 카드를 보려면 `VIBE_TOKEN_STORE=file`로 로그인하거나 API 키로 전환하세요(데몬 환경 또는 `$VIBE_HOME/.env`의 `MISTRAL_API_KEY`; 이미 OIDC로 로그인했다면 `VIBE_AUTH_MECHANISM=api_key`도 설정).
 
-사용법은 데몬 환경이 아니라 데몬 환경을 읽습니다. `env` 아래의 설정 `agents.providers.mistral-vibe`.
+`VIBE_HOME`, `VIBE_TOKEN_STORE` 또는 `VIBE_CLI_OIDC_*`를 설정한 사용자 지정 Mistral Vibe 프로필은 사용량에 별도 계정으로 표시됩니다. API 키의 경우 사용량은 `agents.providers.mistral-vibe.env` 아래의 `MISTRAL_API_KEY`가 아니라 데몬 환경을 읽습니다.
 
 ## ACP 카탈로그에서 Vibe를 추가한 경우
 

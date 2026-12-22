@@ -3079,6 +3079,8 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 | `agentId`                 | 대화의 에이전트 ID입니다.                                                    |
 | `openScreen(input)`       | 이 플러그인의 화면 중 하나를 엽니다. `{ screenId, params? }`. 알 수 없는 ID가 발생합니다. |
 
+바닥글 항목은 플러그인 클라이언트를 prop으로 받지 않습니다. 오디오를 재생하려면 기여 클로저의 `client.playAudio`를 구성 요소에 전달하세요. 클라이언트에 접근할 수 있는 명령 또는 작업 핸들러에서도 오디오를 재생할 수 있습니다.
+
 호스트는 수평 패딩이나 카드 크롬이 적용되지 않은 채팅 열 너비의 원시 경계 캔버스를 각 항목에 제공합니다. 자신만의 간격과 스타일을 제공하거나 반환하세요. `null` 표시할 내용이 없을 때(복귀) `null` 빈 채팅 프롬프트는 그대로 유지됩니다).
 
 플러그인 바닥글 항목은 Paseo의 차례 상태 행, 보류 중인 허가 카드 및 작곡가 하단 정리 이전 등록 순서로 렌더링되므로 Paseo의 자체 승인은 작곡가와 가장 가까운 상태로 유지됩니다. 각 항목은 자체 오류 경계에서 렌더링됩니다. 한 항목을 던져도 다른 플러그인이나 기록이 손상되지 않습니다. 대화형 에이전트 탭, 시트 및 `<AgentChat />` 렌더링 바닥글 항목을 포함하지만 읽기 전용 하위 에이전트 보기에서는 이를 생략합니다.
@@ -3454,6 +3456,8 @@ export default function contribute(server: PluginServerContext) {
 | `version`                      | 쓰기 개정과 관계없이 스키마를 설명하는 필수 양의 정수입니다.                                                                                                             |
 | `schema`                       | JSON 값에 대한 Zod 스키마입니다. 기본값을 제공하여 구문 분석 `{}` 완전한 문서를 생성합니다.                                                                                                       |
 | `migrate(values, fromVersion)` | 이전에 저장된 버전에서 선택적 동기 또는 비동기 변환. 해당 출력은 현재 스키마를 전달해야 합니다.                                                                          |
+
+클라이언트 구성 요소에서 장치 정의를 `useSettings`에 직접 전달하세요. 등록은 필요하지 않습니다. `server.registerSettings`는 호스트 정의만 받습니다. 장치 정의를 전달하면 플러그인이 로드되지 않습니다.
 
 전화 `useSettings(preferences)` 기여된 구성 요소에서. 식별된 상태를 반환합니다.
 
@@ -4468,8 +4472,8 @@ export default function contribute(client: PluginClientContext) {
 구현. `setMetadata` 실행 중인 에이전트에는 메타데이터를 지원하는 호스트가 필요합니다. 더 오래된
 호스트는 "메타데이터를 사용하도록 호스트를 업데이트하세요"라는 약속을 거부합니다.
 
-`Toggle` 걸립니다 `value` 그리고 `onValueChange({ value })`. `Select` 걸립니다 `value`, `options` (`{ 값, 레이블,
-설명? }`) and `onValueChange({ 값 })`. `액션` takes `온프레스(이벤트)`. All three take `제목`,
+`Toggle` 걸립니다 `value` 그리고 `onValueChange({ value })`. `Select` 걸립니다 `value`, `options` (`{ value, label,
+description? }`) and `onValueChange({ value })`. `Action` takes `onPress(event)`. All three take `title`,
 `icon` (a [Lucide 이름, SVG 또는 구성 요소](#icons)) 그리고 `disabled`. 콜백은 약속을 반환할 수 있습니다:
 컨트롤은 안정화될 때까지 비활성화된 상태로 유지되며 Paseo는 사용자에게 오류로 거부를 표시합니다.
 토스트, 자체 컨트롤을 위한 방식입니다. Paseo는 각 컨트롤이 있는 위치를 소유합니다.
