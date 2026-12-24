@@ -640,6 +640,7 @@ type UsageScope =
       model?: string;
       env: Record<string, string>;
       launch?: ProviderLaunch;
+      instance?: { id: string; label: string; dir?: string };
     };
 
 interface UsageSourceRegistration {
@@ -692,6 +693,8 @@ config-directory 또는 credential-store locator env var이므로 사용자 지�
 공급자의 레이블이므로 실패한 로그인은 해당 공급자의 이름을 지정합니다. 전역 검색이 먼저 찾은 로그인
 그것을 유지 `harness`.
 
+이 범위에는 `instance`도 포함됩니다. 여기에는 공급자의 `id`와 `label`, 그리고 공급자가 자체 데이터 디렉터리를 쓰는 경우 `dir`이 들어갑니다. 각 보고서에는 해당 로그인으로 실행되는 공급자가 나열되며, 사용량 화면은 그 이름으로 카드 제목을 정합니다. 따라서 사용량 소스에서 레이블에 공급자 이름을 덧붙일 필요가 없습니다. 에이전트 세션 범위와 이전 버전의 호스트에는 `instance`가 없습니다.
+
 이름 자격 증명 저장소를 입력합니다. 입력이나 보고서에 자격 증명을 입력하지 마십시오. Paseo는 각각을 검증합니다.
 호출하기 전에 스키마에 대한 입력 `fetch()`. 모든 범위에서 동일한 키는 동일한 보고서입니다.
 가져오기는 순서가 지정된 로그인 입력이 일치하는 경우에만 5분 캐시를 공유합니다. 각 로그인 가져오기
@@ -722,7 +725,7 @@ config-directory 또는 credential-store locator env var이므로 사용자 지�
 | ---------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 클로드                 | `claude`                                      | `CLAUDE_CONFIG_DIR`또는 기본값입니다. macOS에서는 디렉터리의 키체인 항목이 우선합니다.                                                                 |
 | 클로드                 | `pi`, `omp` 와 `anthropic/…` 모델          | 그 하네스의 Anthropic 로그인 스토어                                                                                                                           |
-| 코덱스                  | `codex`                                       | `CODEX_HOME/auth.json`또는 기본값                                                                                                                         |
+| 코덱스 | `codex` | `CODEX_HOME/auth.json` 또는 기본 위치의 파일을 사용합니다. 해당 파일이 없으면 `codex app-server`를 통해 키링에 저장된 로그인을 사용합니다. |
 | 코덱스                  | `pi`, `opencode`, `omp` 와 `openai/…` 모델 | 해당 하네스의 OpenAI 로그인 스토어                                                                                                                              |
 | 커서                 | `cursor`                                      | 커서 에이전트 `auth.json` 해당 세션의 경우 `XDG_CONFIG_HOME`, `APPDATA`, 또는 홈 디렉토리; macOS에서는 키체인이 아닌 경우 `AGENT_CLI_CREDENTIAL_STORE=file` |
 | 뮤즈                   | `muse`                                        | 해당 세션의 자체 Muse 시작/구성                                                                                                                          |
@@ -1351,6 +1354,31 @@ export default function contribute(client: PluginClientContext) {
 
 정리는 비동기식일 수 있습니다. 플러그인에서 생성된 타이머, 감시자, 소켓 및 기타 리소스를 해제합니다. 영향을 받은 설치를 다시 로드하고 비활성화하고 제거합니다. 서버 플러그인을 중지하면 데몬 세션도 닫히고 하위 프로세스도 중지됩니다. 클라이언트 설치는 다음과 같습니다. [호스트 및 수명주기](#hosts-and-lifecycle), 일시적인 연결 해제 동안의 보존을 포함합니다.
 
+### 서버 진입점 {#server-entry}
+
+**미출시 API.** 플러그인을 게시하기 전에 `requirements.paseo`에 `server.dataDir`, `server.host`, 비동기 서버 진입점을 도입한 릴리스 버전을 지정하세요.
+
+서버 진입점은 `async`로 선언할 수 있습니다. 핸들러를 등록하기 전에 이곳에서 저장된 상태를 불러오거나 데이터베이스를 여세요.
+
+```ts
+// index.server.ts
+import { appendFile } from "node:fs/promises";
+import path from "node:path";
+import type { PluginServerContext } from "@getpaseo/plugin/server";
+
+export default async function contribute(server: PluginServerContext) {
+  const log = path.join(server.dataDir, "starts.log");
+  await appendFile(log, `${new Date().toISOString()} ${server.host.id}\n`);
+  return () => {};
+}
+```
+
+Paseo는 반환된 프로미스가 완료되어야 플러그인이 준비된 것으로 처리합니다. 프로미스가 거부되거나 결과가 정리 함수가 아니면 로드에 실패합니다. 서버 진입점의 제한 시간은 30초이며 그동안 데몬 시작도 대기하므로, 느린 네트워크 작업은 백그라운드에서 실행하세요.
+
+`server.dataDir`은 이 데몬에서 플러그인이 쓸 수 있는 디렉터리인 `<PASEO_HOME>/plugin-data/<pluginId>`입니다. 서버 진입점이 실행되기 전에 생성됩니다. Paseo는 이 디렉터리를 삭제하지 않습니다. 다시 로드하거나, 비활성화하거나, 업데이트하거나, 제거해도 데이터가 남으므로 같은 플러그인 ID로 다시 설치하면 기존 데이터를 찾을 수 있습니다.
+
+`server.host`는 플러그인을 실행하는 데몬의 `{ id, label }`입니다. `id`는 클라이언트 코드가 `host.id`로 읽는 값과 같습니다. `label`은 `paseo.hosts.list()`가 반환하는 호스트 이름입니다. 앱마다 저장된 호스트의 이름을 바꿀 수 있으므로 클라이언트의 `host.label`과 다를 수 있습니다.
+
 ## 알림 {#notifications}
 
 **Paseo 0.18이 필요합니다.** 전화 `server.notifications.send()` 서버 후크, RPC 핸들러 또는 백그라운드 감시자로부터 - 또는 `notifications.send()` 에서 [에이전트 도구](#attach-tools-to-agents) 통해 `AgentToolContext`— 자리를 비울 때 활성 데스크톱/웹 클라이언트 또는 모바일 푸시를 통해 사용자에게 알립니다.
@@ -1742,25 +1770,32 @@ server.addHook("terminal.create.before", async ({ request }) => {
 
 ### command.run.before {#commandrunbefore}
 
-Paseo는 각 작업 전에 이 후크를 기다립니다. `paseo.json` 작업 트리 `setup` 그리고 `teardown` 명령. 수신 `{ request }`; 교체 요청을 반환하거나 `undefined`. 만 `env` 그리고 `wrap` 변경될 수 있습니다. 던지면 명령이 거부됩니다. 설치가 중지되고 플러그인의 오류가 보고되며, 해제는 실패한 명령처럼 작업 트리 디렉터리를 중지하고 유지합니다.
+Paseo는 `paseo.json`에 정의된 워크트리의 `setup`과 `teardown` 명령을 실행하기 전에, 그리고 `paseo.json`이나 데몬 설정에 정의된 `servicePorts.portScript`를 실행할 때마다 이 후크가 끝나기를 기다립니다. 후크는 `{ request }`를 받고 대체할 요청이나 `undefined`를 반환합니다. `env`와 `wrap`만 변경할 수 있습니다. 예외를 던지면 명령이 거부됩니다. 명령 실패와 마찬가지로 설정 작업은 중단되고 플러그인 오류가 보고되며, 정리 작업은 중단되고 워크트리 디렉터리가 유지됩니다. 서비스는 시작되지 않습니다.
 
 ```ts
-server.addHook("command.run.before", async ({ request }) => ({
-  ...request,
-  wrap: ["/usr/local/bin/sandbox-run", "--profile", request.purpose],
-}));
+const profiles: Record<string, string> = { setup: "setup", teardown: "teardown", port: "port" };
+
+server.addHook("command.run.before", async ({ request }) => {
+  // A purpose this plugin doesn't know still runs sandboxed.
+  const profile = profiles[request.purpose] ?? "restricted";
+  return { ...request, wrap: ["/usr/local/bin/sandbox-run", "--profile", profile] };
+});
 ```
 
-| 요청 필드 | 의미                                                                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspaceId` | 읽기 전용; 작업 공간, 또는 작업 트리가 경로에 의해 보관되고 작업 공간 레코드가 남아 있지 않은 경우 null                                           |
-| `cwd`         | 읽기 전용; 명령이 실행되는 위치                                                                                                               |
-| `purpose`     | 읽기 전용; `setup` or `teardown`                                                                                                                |
-| `command`     | 읽기 전용; 에 쓰여진 명령 `paseo.json`. Paseo는 다음과 같이 실행합니다. `bash -c` macOS 및 Linux, PowerShell 또는 `cmd.exe` 윈도우즈에서 |
-| `env`         | Paseo가 데몬 환경에 추가하는 변수는 다음과 같습니다. `PASEO_SOURCE_CHECKOUT_PATH`, `PASEO_WORKTREE_PATH`, `PASEO_BRANCH_NAME`, 그리고 나머지        |
-| `wrap`        | 선택사항 [랩을 시작하다](#launch-wraps). Paseo는 그 뒤에 셸을 시작합니다. `[...wrap, "bash", "-c", command]` macOS 및 Linux에서                  |
+이후 Paseo 릴리스에서는 `purpose` 값이 추가될 수 있습니다. 플러그인이 인식하지 못하는 값에도 실행 랩을 적용하거나 명령을 거부하세요. `undefined`를 반환하면 플러그인의 실행 랩 없이 명령이 실행됩니다.
 
-워크스페이스가 등록된 후 설정이 시작되고 `workspace.create.after` 방출되어 첫 번째 에이전트와 함께 실행됩니다. 설정이 차단된 작업 트리에서 **Run setup**과 같이 설정이 다시 실행되면 각 명령은 후크를 다시 실행합니다. Paseo가 디렉터리를 제거하기 전에 작업 트리의 마지막 작업 공간이 보관되면 해체가 실행됩니다.
+**`port`는 아직 출시되지 않았습니다.** Paseo 0.22.3 이하에서는 이 후크를 거치지 않고 호스트에서 포트 스크립트를 실행합니다. 포트 스크립트에 실행 랩을 적용해야 하는 플러그인을 게시하기 전에 [`requirements.paseo`](#requirements)에 `port`가 추가된 릴리스 버전을 지정하세요.
+
+| 요청 필드 | 의미 |
+| --- | --- |
+| `workspaceId` | 읽기 전용. 작업 공간을 가리킵니다. 경로로 워크트리를 보관할 때 작업 공간 기록이 남아 있지 않으면 null입니다. |
+| `cwd` | 읽기 전용. 명령이 실행되는 위치입니다. |
+| `purpose` | 읽기 전용. `setup`, `teardown`, `port` 중 하나입니다. `port`는 `servicePorts.portScript` 실행을 뜻합니다. |
+| `command` | 읽기 전용. 설정에 지정된 명령입니다. Paseo는 설정 및 정리 명령을 macOS와 Linux에서는 `bash -c`로, Windows에서는 PowerShell 또는 `cmd.exe`로 실행합니다. `portScript`는 셸 없이 실행합니다. |
+| `env` | Paseo가 데몬 환경에 추가하는 변수입니다. `PASEO_SOURCE_CHECKOUT_PATH`, `PASEO_WORKTREE_PATH`, `PASEO_BRANCH_NAME` 등의 변수나 [포트 스크립트의 변수](/docs/worktrees#dynamic-port-allocation)가 포함됩니다. |
+| `wrap` | 선택 사항인 [실행 랩](#launch-wraps)입니다. macOS와 Linux에서 Paseo는 `[...wrap, "bash", "-c", command]`와 같이 랩을 통해 셸을 시작합니다. 포트 스크립트는 `[...wrap, command, ...args]`와 같이 시작합니다. |
+
+작업 공간이 등록되고 `workspace.create.after` 이벤트가 발생한 뒤 설정 작업이 시작되며, 첫 번째 에이전트와 함께 실행됩니다. 설정이 차단된 워크트리에서 **Run setup**을 선택하는 등 설정을 다시 실행하면 명령마다 후크도 다시 실행됩니다. 워크트리의 마지막 작업 공간이 보관되면 Paseo가 디렉터리를 제거하기 전에 정리 작업이 실행됩니다. 서비스 시작 시 포트 스크립트는 작업 공간에서 아직 포트가 없는 서비스마다 한 번 실행되며, 중지된 서비스를 다시 시작할 때도 실행됩니다. 이 스크립트는 서비스의 터미널이 생성되고 `terminal.create.before`가 실행되기 전에 실행됩니다.
 
 ### 에이전트.생성.전
 
@@ -5111,7 +5146,7 @@ export default function contribute(server: PluginServerContext) {
 
 RPC 또는 구독 처리기 내부에서 `context` 운반하다 `{ paseo, account, origin }`:
 
-- `context.paseo` 부르는 역할을 한다 `account` 데몬의 IPC 채널을 통해. 데몬은 호출자의 실시간 권한(세션 최대값과 교차)을 적용하고 호출자의 계정에 자동으로 스탬프를 찍습니다. 발신자의 권한 또는 취소에 대한 변경 사항은 구독 중간을 포함하여 즉시 적용됩니다.
+- `context.paseo`는 데몬의 IPC 채널을 통해 호출한 `account`를 대신해 동작합니다. 데몬은 호출자의 현재 권한과 세션에서 허용하는 권한의 교집합을 적용하고, 호출자의 계정을 자동으로 기록합니다. 호출자의 권한 변경이나 철회는 구독 중에도 즉시 적용됩니다. 이 컨텍스트는 RPC 핸들러가 반환하거나 구독이 해제될 때까지 사용할 수 있습니다. 그 이후에 컨텍스트나 여기서 얻은 핸들을 호출하면 `Caller-scoped context.paseo cannot be used after its handler returned` 오류가 발생합니다.
 - `context.account` 소명이다 `PluginAccount` (`{ id, service, label, permissions, metadata }`).
 - `context.origin` 은 `PluginCallOrigin` (`{ sessionId?, agentId?, scheduleId?, transport? }`).
 
