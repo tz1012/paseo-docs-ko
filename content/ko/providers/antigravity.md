@@ -58,7 +58,7 @@ API 키 인증에는 구독 할당량이 없으므로 API 키를 사용하면 An
 
 ## 문제 해결
 
-Paseo에서 **설정 → 공급자 → 반중력**을 열고 **진단 보고서**를 선택합니다. 보고서에는 Paseo가 실행하는 명령, 데몬이 발견한 명령이 표시됩니다. `agy`, `agy` 버전, 모델 수 및 여부 `agy` SSH 세션에서 실행됩니다.
+Paseo에서 **설정 → 공급자 → Antigravity**를 열고 ⋮ 메뉴에서 **진단 보고서**를 선택하세요. 보고서에는 Paseo가 실행하는 명령, 데몬이 찾은 `agy`의 경로, `agy`의 버전, 모델 수, `agy`가 SSH 세션에서 실행되는지 여부가 표시됩니다.
 
 ### 새 모델이 누락되었습니다
 
@@ -74,13 +74,13 @@ Paseo가 달린다 `agy` 데몬의 환경과 함께. SSH 세션에서 시작한 
 
 1. Paseo가 사용하는 로그인 모델을 나열하십시오.
 
-   ``배쉬
-   env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_TTY agy 모델
+   ```bash
+   env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_TTY agy models
    ```
 
 2. 목록이 예상한 목록이 아닌 경우 시작하십시오. `agy` 동일한 로그인으로:
 
-   ``배쉬
+   ```bash
    env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_TTY agy
    ```
 

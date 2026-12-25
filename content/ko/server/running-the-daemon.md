@@ -98,7 +98,7 @@ paseo daemon restart --kill-terminals
 paseo daemon reload
 ```
 
-데몬은 다음과 같은 런타임 안전 설정에 대한 실시간 변경 사항을 적용합니다. `daemon.auth.password`, `daemon.tools`, 그리고 `agents.metadataGeneration`. 대부분의 실시간 변경 사항에 대해 활성 연결은 계속 열려 있습니다. 설정 또는 교체 `daemon.auth.password` 다른 원격 세션의 연결을 끊고, 비밀번호를 제거하면 기존 세션은 연결된 상태로 유지됩니다. 구성 참조에는 모든 항목이 나열되어 있습니다. [다시 로드 가능 및 재시작 필수 설정](/docs/reference/configuration#reloadable-settings).
+데몬은 `daemon.auth.password`, `daemon.tools`, `agents.metadataGeneration` 등 실행 중에 안전하게 변경할 수 있는 설정을 즉시 반영합니다. 대부분의 실시간 변경에서는 활성 연결이 유지됩니다. `daemon.auth.password`를 설정, 변경 또는 제거하면 자체 장치 키가 있는 장치를 제외한 다른 원격 세션의 연결이 끊어집니다. 구성 참조에는 모든 [다시 불러올 수 있는 설정 및 재시작이 필요한 설정](/docs/reference/configuration#reloadable-settings)이 나열되어 있습니다.
 
 변경된 키를 다시 시작해야 하는 경우(예: `daemon.listen`) 또는 다음의 실행 환경 재정의에 의해 잠겼습니다. `paseo daemon run`, 명령은 영향을 받은 경로를 보고하고 다시 시작 명령을 인쇄합니다.
 
