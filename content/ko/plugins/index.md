@@ -14,6 +14,7 @@ category: Extend
 [파일 패널](/docs/reference/plugins#file-panels),
 [커맨드 센터 아이템](/docs/reference/plugins#command-center-items),
 [슬래시 명령](/docs/reference/plugins#slash-commands),
+[마크다운 매처](/docs/reference/plugins#markdown-matchers),
 [작곡가 항목](/docs/reference/plugins#composer-items),
 [새로운 작업공간 항목](/docs/reference/plugins#new-workspace-items),
 [작곡가 알약](/docs/reference/plugins#composer-pills),
@@ -103,6 +104,8 @@ export default function contribute(server: PluginServerContext) {
   return () => {};
 }
 ```
+
+> **플러그인 RPC 및 구독은 기본적으로 소유자 전용입니다.** `permissions`를 생략한 `defineRpc` 또는 `defineSubscription`에는 `["daemon.manage"]`가 필요합니다. 공동 작업자도 플러그인 UI를 볼 수 있지만, 해당 사용자가 보유한 권한(예: `permissions: ["workspace.read"]` 또는 `["workspace.write"]`)을 선언하지 않으면 모든 호출이 거부됩니다. 핸들러 내부에서는 `context.paseo`를 사용하여 소유자 수준의 `server.paseo` 서비스 계정 대신 호출자의 실시간 권한이 적용되도록 하세요. [데몬 측 RPC](/docs/reference/plugins#add-plugin-specific-backend-behavior)를 참조하세요.
 
 디렉토리는 경계입니다. 아래의 코드 `client/` 앱 번들로만 컴파일됩니다.
 `server/` 데몬 번들에만 `shared/` 둘 다에. 해당 라인을 통해 가져오고 추가

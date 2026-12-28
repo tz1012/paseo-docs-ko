@@ -31,7 +31,7 @@ category: References
 ### 데몬 {#daemon}
 
 | 열쇠                                        | 유형                 | 기본값                                        | 설명                                                                                                                                                   |
-| ------------------------------------------ | -------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------------------------------ | -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `daemon.listen`                            | `string`             | `"127.0.0.1:6767"`                             | 기본 수신 주소 또는 쉼표로 구분된 TCP 목록 `host:port` 주소. Unix 소켓 또는 명명된 파이프 경로는 항상 단일 주소입니다.                  |
 | `daemon.hostnames`                         | `true \| string[]`   | —                                              | 허용됨 `Host` 헤더 값(`true` 모든 호스트를 허용합니다. 선도하는 `.` 하위 도메인과 일치). 더 이상 사용되지 않는 것을 대체합니다. `daemon.allowedHosts` 별칭.                   |
 | `daemon.trustedProxies`                    | `true \| string[]`   | `["loopback"]`                                 | 익스프레스 `trust proxy` 설정 `X-Forwarded-*` 헤더. 세트 `true` 신뢰할 수 있는 최종 프록시가 클라이언트가 제공한 전달 헤더를 덮어쓰는 경우에만 가능합니다.         |
@@ -51,10 +51,10 @@ category: References
 | `daemon.cors.allowedOrigins`               | `string[]`           | `["https://app.paseo.sh"]`                     | 브라우저 요청에 대해 CORS 원본이 허용됩니다.                                                                                                                    |
 | `daemon.relay.enabled`                     | `boolean`            | `false` (새 집)                            | Paseo 릴레이에 대한 아웃바운드 연결을 활성화합니다. 시작 시 이 필드를 생략한 이전 주택은 명시적으로 설정될 때까지 기본적으로 활성화된 레거시 동작을 유지합니다. |
 | `daemon.relay.requireProtectedSecurity`    | `boolean`            | `true`                                         | 보호된 엔드포인트 보안(재생 보호)을 협상하는 릴레이 클라이언트만 허용합니다. 세트 `false` 레거시 릴레이 클라이언트에만 해당됩니다.                           |
-| `daemon.relay.endpoint`                    | `string`             | `"relay.paseo.sh:443"`                         | 중계서버 `host:port` 데몬에서 사용됩니다.                                                                                                                  |
-| `daemon.relay.publicEndpoint`              | `string`             | `daemon.relay.endpoint`                        | 릴레이 `host:port` 페어링 데이터에서 클라이언트 연결에 광고됩니다.                                                                                           |
-| `daemon.relay.useTls`                      | `boolean`            | `true` 기본 엔드포인트의 경우 `false` 그렇지 않으면 | 데몬이 연결할 때 TLS를 사용합니다. `daemon.relay.endpoint`.                                                                                                  |
-| `daemon.relay.publicUseTls`                | `boolean`            | `daemon.relay.useTls`                          | 다음에 대한 TLS 광고 `daemon.relay.publicEndpoint` 클라이언트를 연결하는 것입니다.                                                                                        |
+| `daemon.relay.endpoint`                    | `string`             | `"relay.paseo.sh:443"`                       | 데몬이 연결되는 릴레이 서버입니다. `host`, `host:port` 또는 `wss://`, `https://`, `ws://` 또는 `http://` 주소를 허용합니다.                                   |
+| `daemon.relay.publicEndpoint`              | `string`             | `daemon.relay.endpoint`                      | 클라이언트가 데몬과 다른 주소로 릴레이에 도달할 때 페어링 데이터에서 클라이언트에게 제공되는 릴레이 주소입니다. 동일한 양식을 허용합니다.                |
+| `daemon.relay.useTls` | `boolean` | 주소에서 추론 | 데몬이 `daemon.relay.endpoint`에 연결할 때 TLS를 사용합니다. 설정하지 않으면 스킴으로 결정하며, 스킴도 없으면 443 포트에서만 TLS를 사용합니다. |
+| `daemon.relay.publicUseTls` | `boolean` | 주소에서 추론한 값, 그다음 `daemon.relay.useTls` | 클라이언트가 `daemon.relay.publicEndpoint`에 연결할 때 TLS를 사용할지를 지정합니다. |
 | `daemon.auth.password`                     | `string`             | —                                              | Bcrypt 해시(`$2a$`, `$2b$`, or `$2y$`) 네트워크 HTTP 및 WebSocket 액세스를 보호합니다. 관리하다 `paseo daemon set-password`.                                |
 | `daemon.mcpServer.enabled`                 | `boolean`            | `false`                                        | HTTP를 통해 Paseo 도구 제공 `/mcp` 외부 MCP 클라이언트의 경우.                                                                                               |
 | `daemon.mcpServer.tunnelProviderId`        | `string \| null`     | `null`                                         | 노출에 사용되는 터널 제공업체 ID `/mcp` HTTPS를 통해. 필요하다 `auth.bearerTokens` or `auth.oauth` 머무르다 `true`.                                             |
@@ -87,7 +87,7 @@ category: References
 ### 기능 {#features}
 
 | 열쇠                                         | 유형                  | 기본값                    | 설명                                                                                                                                                                       |
-| ------------------------------------------- | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------------------------------- | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `features.dictation.enabled`                | `boolean`             | `false`                    | 음성 받아쓰기를 활성화합니다.                                                                                                                                                           |
 | `features.dictation.stt`                    | `SpeechSttConfig`     | —                          | 받아쓰기 음성을 텍스트로 변환하는 구성입니다. 지역: `{ provider: "local", model?, language? }`. 오픈AI: `{ provider: "openai", apiKey?, baseUrl?, model?, language?, confidenceThreshold? }`. |
 | `features.voiceMode.enabled`                | `boolean`             | `false`                    | 대화형 음성 모드를 활성화합니다.                                                                                                                                                    |
@@ -95,7 +95,7 @@ category: References
 | `features.voiceMode.llm.model`              | `string`              | —                          | 음성 모드에서 사용되는 모델 ID입니다.                                                                                                                                                      |
 | `features.voiceMode.stt`                    | `SpeechSttConfig`     | —                          | 음성 모드 음성-텍스트 구성(동일한 모양) `features.dictation.stt`).                                                                                                        |
 | `features.voiceMode.turnDetection.provider` | `"local" \| "openai"` | —                          | 음성 모드용 회전 감지 제공자입니다.                                                                                                                                           |
-| `features.voiceMode.tts`                    | `SpeechTtsConfig`     | —                          | 음성 모드 텍스트 음성 변환 구성. 지역: `{ provider: "local", model?, speakerId?, speed? }`. 오픈AI: `{ provider: "openai", apiKey?, baseUrl?, model?, voice? }`.                |
+| `features.voiceMode.tts`                    | `SpeechTtsConfig`     | —                          | 음성 모드 텍스트 음성 변환 구성. 로컬: `{ provider: "local", model?, speakerId?, speed? }`. OpenAI 호환: `{ provider: "openai", apiKey?, baseUrl?, model?, voice? }`(여기에서 또는 `OPENAI_TTS_BASE_URL`/`OPENAI_BASE_URL`를 통해 사용자 정의 비OpenAI `baseUrl`가 필요하며 호스팅된 `api.openai.com` TTS는 2027년 1월 6일에 중단되었습니다.) |
 | `features.webUi.enabled`                    | `boolean`             | `false` (`true` 도커에서) | 데몬 HTTP 서버에서 번들 브라우저 웹 클라이언트를 제공합니다.                                                                                                                 |
 | `features.webUi.distDir`                    | `string`              | 번들 웹 UI             | 정적 웹 UI 자산이 포함된 디렉터리입니다. 상대 경로는 다음을 기준으로 해결됩니다. `PASEO_HOME`.                                                                                           |
 
@@ -125,7 +125,7 @@ category: References
 - `daemon.auth.password` (에 의해 제어되지 않는 한 `PASEO_PASSWORD`)
 - `daemon.listen` — 첫 번째 주소 뒤에 추가 TCP 리스너를 추가하거나 제거합니다.
 - `daemon.tools.enabled` 그리고 `daemon.tools.groups.{orchestration,schedules,changeRequests,browser}`
-- `daemon.relay.enabled` 그리고 `daemon.relay.requireProtectedSecurity`
+- `daemon.relay.*` — 릴레이를 끄거나 주소를 변경하면 이를 통해 연결된 클라이언트의 연결이 끊어집니다.
 - `daemon.usage.enabled`
 - `daemon.git.maxProcessesPerSecond` 그리고 `daemon.git.maxProcessConcurrency`
 - `daemon.autoArchiveAfterMerge`
@@ -146,7 +146,6 @@ category: References
 ### 재시작 필요(`paseo daemon restart`) {#require-restart}
 
 - `daemon.listen` — 첫 번째(기본) 청취 주소 변경
-- `daemon.relay.endpoint`, `daemon.relay.publicEndpoint`, `daemon.relay.useTls`, 그리고 `daemon.relay.publicUseTls`
 - `daemon.mcpServer.*` (MCP 서버 설정 및 RPC를 통해 실시간으로 관리되며 직접 `config.json` 수정하려면 다시 시작해야 함)
 - `worktrees.*` (`worktrees.root`, `worktrees.servicePorts`)
 - `features.webUi.*` (`enabled`, `distDir`)
@@ -240,7 +239,7 @@ category: References
 ### 말과 목소리 {#speech-and-voice}
 
 | 변수                                    | 재정의/동작                                                                                   |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PASEO_DICTATION_ENABLED`                   | 재정의 `features.dictation.enabled`.                                                                |
 | `PASEO_DICTATION_STT_PROVIDER`              | 재정의 `features.dictation.stt.provider` (`local` or `openai`).                                     |
 | `PASEO_DICTATION_LOCAL_STT_MODEL`           | 로컬 받아쓰기 STT 모델 ID를 재정의합니다.                                                            |
@@ -256,13 +255,13 @@ category: References
 | `PASEO_VOICE_LOCAL_TTS_SPEED`               | 재정의 `features.voiceMode.tts.speed` 로컬 TTS용.                                                |
 | `PASEO_VOICE_LANGUAGE`                      | 음성 모드 STT 언어를 재정의합니다.                                                                     |
 | `PASEO_LOCAL_MODELS_DIR`                    | 재정의 `providers.local.modelsDir`.                                                                 |
-| `STT_MODEL`                                 | OpenAI STT 모델 ID를 재정의합니다.                                                                         |
+| `STT_MODEL`                                 | OpenAI STT 모델 ID를 재정의합니다(기본값은 `api.openai.com`의 경우 `"gpt-transcribe"`, 사용자 지정 기본 URL의 경우 `"whisper-1"`).                                                                                    |
 | `STT_CONFIDENCE_THRESHOLD`                  | OpenAI STT 신뢰도 임계값을 재정의합니다.                                                             |
-| `TTS_MODEL`                                 | OpenAI TTS 모델 ID를 재정의합니다(기본값) `"tts-1"`).                                                     |
-| `TTS_VOICE`                                 | OpenAI TTS 음성을 재정의합니다(기본값 `"alloy"`).                                                        |
-| `OPENAI_API_KEY`, `OPENAI_BASE_URL`         | 사이트 구성이나 엔드포인트별 변수가 모두 설정되지 않은 경우 대체 OpenAI API 키 및 기본 URL입니다. |
-| `OPENAI_STT_API_KEY`, `OPENAI_STT_BASE_URL` | 저장되지 않은 경우 대체 OpenAI STT API 키 및 기본 URL `config.json`.                              |
-| `OPENAI_TTS_API_KEY`, `OPENAI_TTS_BASE_URL` | 저장되지 않은 경우 대체 OpenAI TTS API 키 및 기본 URL `config.json`.                              |
+| `TTS_MODEL`                                 | OpenAI 호환 TTS 모델 ID(기본값 `"tts-1"`)를 재정의합니다.                                                                                                                                                |
+| `TTS_VOICE`                                 | OpenAI 호환 TTS 음성(기본값 `"alloy"`)을 재정의합니다.                                                                                                                                                   |
+| `OPENAI_API_KEY`, `OPENAI_BASE_URL`         | 사이트 구성이나 엔드포인트별 변수가 모두 설정되지 않은 경우 대체 OpenAI API 키 및 기본 URL입니다. `config.json`에 저장된 사용자 정의 `baseUrl`에 의해 상속되지 않습니다. 맞춤 URL에는 키가 생략될 수 있습니다.             |
+| `OPENAI_STT_API_KEY`, `OPENAI_STT_BASE_URL` | `config.json`에 저장되지 않은 경우 대체 OpenAI STT API 키 및 기본 URL입니다. 저장된 사용자 정의 `baseUrl`에 의해 상속되지 않습니다. 맞춤 URL에는 키가 생략될 수 있습니다.                                                           |
+| `OPENAI_TTS_API_KEY`, `OPENAI_TTS_BASE_URL` | `config.json`에 저장되지 않은 경우 OpenAI 호환 TTS에 대한 대체 API 키 및 기본 URL입니다. 호스팅된 `api.openai.com` TTS는 중단되었으므로 TTS에는 OpenAI가 아닌 맞춤형 URL이 필요합니다. 맞춤 URL에는 키가 생략될 수 있습니다. |
 
 ### 허브 CLI {#hub-cli}
 

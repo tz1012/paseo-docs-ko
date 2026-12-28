@@ -85,7 +85,7 @@ Paseo에는 프롬프트를 작성기에 받아쓰고 코딩 환경에서 핸즈
       "stt": {
         "provider": "openai",
         "apiKey": "sk-...",
-        "model": "gpt-4o-mini-transcribe"
+        "model": "gpt-transcribe"
       }
     },
     "voiceMode": {
@@ -94,12 +94,12 @@ Paseo에는 프롬프트를 작성기에 받아쓰고 코딩 환경에서 핸즈
         "provider": "openai",
         "apiKey": "sk-...",
         "baseUrl": "https://api.openai.com/v1",
-        "model": "gpt-4o-transcribe",
+        "model": "gpt-transcribe",
         "language": "en"
       },
       "tts": {
         "provider": "openai",
-        "apiKey": "sk-...",
+        "baseUrl": "https://your-server/v1",
         "model": "tts-1",
         "voice": "alloy"
       }
@@ -115,7 +115,11 @@ Paseo에는 프롬프트를 작성기에 받아쓰고 코딩 환경에서 핸즈
 
 이외의 필드 `provider` 선택 사항입니다. 생략하다 `model` 공급자의 기본값을 사용합니다. 오픈AI `model` 그리고 `voice` 필드는 OpenAI 호환 서버에 대한 사용자 정의 ID를 허용합니다. 저장된 API 키는 앱에서 쓰기 전용입니다.
 
-저장된 인라인 `apiKey` or `baseUrl` 환경변수보다 우선합니다. 저장된 인라인 값이 없으면 음성-텍스트 확인 `OPENAI_STT_API_KEY` 그리고 `OPENAI_STT_BASE_URL`, 텍스트 음성 변환 확인 `OPENAI_TTS_API_KEY` 그리고 `OPENAI_TTS_BASE_URL`, 둘 다 다음으로 돌아갑니다. `OPENAI_API_KEY` 그리고 `OPENAI_BASE_URL`. 이러한 자격 증명은 Paseo 음성 트래픽에만 적용됩니다.
+OpenAI는 2027년 1월 6일에 호스팅되는 텍스트 음성 변환 서비스(`api.openai.com`의 `/v1/audio/speech`)를 중단했습니다. `features.voiceMode.tts`에서 `provider: "openai"`를 사용하는 경우 Paseo에는 OpenAI 이외의 사용자 지정 `baseUrl`이 필요합니다(해당 사이트 설정에서 직접 지정하거나 `OPENAI_TTS_BASE_URL` / `OPENAI_BASE_URL`로 지정). 사용자 지정 `baseUrl`이 없는 기존 `config.json` 파일도 읽을 수 있으며 `local`로 전환하거나 OpenAI 호환 서버 URL을 설정할 때까지 Paseo는 텍스트 음성 변환을 사용할 수 없다고 표시합니다.
+
+인라인으로 저장된 `apiKey` 또는 `baseUrl`은 환경 변수보다 우선합니다. 저장된 `baseUrl`이 사용자 지정 OpenAI 호환 서버(`api.openai.com` 이외의 호스트)를 가리키는 경우 Paseo는 해당 사이트에 저장된 `apiKey`만 사용하며 `OPENAI_STT_API_KEY`, `OPENAI_TTS_API_KEY`, `OPENAI_API_KEY`를 대체 값으로 사용하지 않습니다. `OpenAI-Organization`과 `OpenAI-Project`를 생략하고 API 키 없이도 실행할 수 있습니다. 저장된 `baseUrl`이 없으면 음성 텍스트 변환에는 `OPENAI_STT_BASE_URL`, 텍스트 음성 변환에는 `OPENAI_TTS_BASE_URL`을 확인하며 둘 다 없으면 `OPENAI_BASE_URL`을 사용합니다. 환경 변수로 사용자 지정 URL을 지정한 경우 환경 변수의 키를 사용하거나 키 없이 실행할 수 있습니다. `api.openai.com`에서 음성 텍스트 변환을 수행할 때는 Paseo가 `OPENAI_STT_API_KEY`를 확인하고 설정되어 있지 않으면 `OPENAI_API_KEY`를 사용합니다.
+
+`api.openai.com`에서 음성 텍스트 변환의 기본값은 `gpt-transcribe`입니다. 지원 종료 예정인 모델 ID(`whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` 및 날짜가 지정된 스냅샷)는 `config.json`을 변경하지 않고 런타임에 `gpt-transcribe`로 변경합니다. 사용자 지정 `baseUrl` 서버에서는 Paseo가 설정된 `model`을 그대로 사용하며 생략하면 `whisper-1`을 기본값으로 사용합니다. 이 자격 증명은 Paseo의 음성 트래픽에만 적용됩니다.
 
 레거시 `providers.openai` 설정은 인라인 값이 없는 OpenAI 사이트에 자동으로 로드되고 다음 저장 시 인라인 모양으로 마이그레이션됩니다. 이를 수신할 OpenAI 사이트가 없는 레거시 키는 경고와 함께 삭제됩니다.
 
@@ -123,7 +127,7 @@ Paseo에는 프롬프트를 작성기에 받아쓰고 코딩 환경에서 핸즈
 
 - 받아쓰기 STT: `/v1/audio/transcriptions`
 - 음성 모드 STT: `/v1/audio/transcriptions`
-- 음성 모드 TTS: `/v1/audio/speech`
+- 음성 모드 TTS(사용자 정의 OpenAI 호환 `baseUrl` 필요): `/v1/audio/speech`
 
 ## 전사 프롬프트
 

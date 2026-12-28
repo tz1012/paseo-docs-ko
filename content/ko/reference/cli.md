@@ -441,16 +441,16 @@ paseo ~/dev/my-app
 로컬 및 원격 Paseo 데몬을 제어합니다. 다음에 대한 루트 별칭이 존재합니다. `paseo start`, `paseo status`, `paseo restart`, `paseo reload`, 그리고 `paseo pair` (루트 `paseo run` 그리고 `paseo stop` 에이전트 명령을 유지합니다).
 
 | 하위 명령                              | 범위             | 플래그 및 동작                                                                                                                                                                                                                                                               |
-| --------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| --------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `paseo daemon start`                    | 로컬(`--home`)  | 다음에서 관리되는 백그라운드 데몬을 시작합니다. `config.json`. 상속된 데몬 설정 환경 재정의를 무시합니다(`PORT`, `PASEO_LISTEN`, 릴레이, 음성, 웹 UI). `--timeout <seconds>` 준비 기한을 설정합니다(기본값 `600`).                                                          |
 | `paseo daemon run`                      | 로컬(`--home`)  | 배포를 위해 포그라운드에서 데몬을 실행하고 다음과 같은 환경 재정의를 준수합니다. `PASEO_LISTEN` 그리고 `PASEO_RELAY_ENABLED`. 반품 `already_running` 실제 감독자가 집을 소유하고 있는 경우.                                                                                 |
 | `paseo daemon stop`                     | 지역 또는 `--host` | 데몬을 중지합니다. `--timeout <seconds>` (기본값 `15`), `--force` (현지 `--home` 단지; 강제 프로세스 트리 정리를 허용합니다. 와 결합할 수 없다 `--keep-terminals`), `--keep-terminals` (다음 데몬을 위해 터미널을 실행 상태로 둡니다) `--kill-timeout <seconds>` (기본값 `3`). |
-| `paseo daemon status`                   | 지역 또는 `--host` | 로컬 감독자 상태, 게시된 끝점, 구성된 수신 주소 및 RPC 연결 가능성을 보고합니다.                                                                                                                                                                              |
+| `paseo daemon status`                   | 로컬 또는 `--host` | 로컬 감독자 상태, 게시된 엔드포인트, 구성된 청취 주소, RPC 연결 가능성 및 라이브 릴레이 연결을 보고합니다.                                                                                                                                                                                                                               |
 | `paseo daemon restart`                  | 지역 또는 `--host` | 출시 인수를 유지하면서 기존 감독자에게 대체 작업자를 요청합니다. `--timeout <seconds>` (기본값 `600`), `--kill-terminals` (터미널을 보존하는 대신 닫습니다).                                                                              |
 | `paseo daemon reload`                   | 지역 또는 `--host` | 런타임 안전성 검증 및 적용 `config.json` 다시 시작하지 않고 변경됩니다. 보고서 `appliedPaths`, `restartRequiredPaths`, 그리고 `overrideControlledPaths`.                                                                                                                         |
 | `paseo daemon pair`                     | 지역 또는 `--host` | 페어링 QR 코드, 링크, 중계 연결 URI를 인쇄하세요. 실패 `RELAY_DISABLED` 릴레이가 꺼진 경우를 제외하고 `--relay` 통과되었습니다.                                                                                                                                             |
-| `paseo daemon config <get\|set\|unset>` | 로컬(`--home`)  | 읽기 또는 편집 `config.json` 실행 중인 경우 다시 로드합니다. `get [path]`, `set <path> <value>` (`--string` JSON 구문 분석을 방지합니다), `unset <path>`. 민감한 키는 다음에서 수정됩니다. `get`.                                                                                                   |
-| `paseo daemon set-password`             | 로컬(`--home`)  | 데몬 비밀번호를 대화식으로 설정하거나 변경합니다. 패스 `--remove` 그것을 지우려면.                                                                                                                                                                                                    |
+| `paseo daemon config <get\|set\|unset>` | 로컬(`--home`)  | `config.json`를 읽거나 편집하고 실행 중인 경우 다시 로드하십시오: `get [path]`, `set <path> <value>`(`--string`는 JSON 구문 분석을 방지함), `unset <path>`. `get` 출력에서는 민감한 키 값이 가려집니다. 릴레이 주소는 `host:port`로 저장되며, 실행 중인 데몬이 환경에서 가져오는 [릴레이 설정](/docs/server/remote-access#use-your-own-relay)은 거부됩니다. |
+| `paseo daemon set-password`             | 로컬(`--home`)  | 호스트 비밀번호를 대화식으로 설정하거나 변경합니다. 이를 지우려면 `--remove`를 전달하세요. 액세스 제어는 그대로 유지됩니다.                                                                                                                                                                                                                                                   |
 
 ```bash
 paseo daemon config set daemon.listen 127.0.0.1:6799 --home ~/paseo-test
@@ -488,18 +488,18 @@ paseo host rm hst_123
 
 :::
 
-:::entry[`paseo access <status|enable|disable|require-relay-invites|invite|ls|revoke>` — 데몬 액세스 제어 관리 {#paseo-access}]
-액세스 제어를 켜거나 끄고 계정, 페어링된 장치 및 일회용 초대를 관리합니다. 실행 중인 데몬에 대해 작동하거나 직접적으로 작동합니다. `paseo.db` 로컬 데몬이 중지되었을 때.
+:::entry[`paseo access <status|enable|disable|require-relay-invites|invite|ls|revoke>` — 액세스 제어 관리 {#paseo-access}]
+액세스 제어를 켜거나 끄고 계정, 로그인된 장치 및 일회용 초대를 관리합니다. 실행 중인 데몬에 대해 작동하거나 로컬 데몬이 중지되면 `paseo.db`에 대해 직접 작동합니다.
 
 | 하위 명령                           | 플래그 및 동작                                                                                                                                                                                                                         |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `paseo access status`                | 액세스 제어가 켜져 있는지, 릴레이에 초대가 필요한지, 사용 중인 계정이 무엇인지 표시합니다.                                                                                                                                |
-| `paseo access enable`                | 페어링된 장치, 초대 또는 데몬 비밀번호가 필요합니다. 또한 릴레이를 통한 초대가 필요합니다.                                                                                                                                     |
-| `paseo access disable`               | 페어링 없이 직접 네트워크 클라이언트를 연결할 수 있습니다. 데몬 비밀번호가 설정되어 있는 동안 실패합니다.                                                                                                                                                  |
-| `paseo access require-relay-invites` | 릴레이를 통한 초대를 요구하고 직접 연결을 열어 둡니다. 취소할 수 없습니다.                                                                                                                                                    |
-| `paseo access invite`                | 일회용 초대장을 만드세요. `--account <name>` 새로운 사람을 초대합니다. `--add-device <accountId>` 기존 계정에 장치를 추가합니다. `--role <collaborator\|owner>` (기본값 `collaborator`); `--expires <duration>` (기본값 `24h`). |
-| `paseo access ls`                    | 계정, 페어링된 장치 및 보류 중인 초대를 나열합니다.                                                                                                                                                                                    |
-| `paseo access revoke <id>`           | 계정 취소(`acc_`), 장치(`cred_`) 또는 초대(`inv_`). 활성 세션을 즉시 연결 해제합니다.                                                                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `paseo access status`                | 액세스 제어가 켜져 있는지, 초대 전용 릴레이가 켜져 있는지, 어떤 계정을 사용하고 있는지 표시합니다.                                                                                                                                   |
+| `paseo access enable`                | 모든 원격 경로에서 저장된 로그인, 초대 또는 호스트 비밀번호가 필요합니다. 또한 초대 전용 릴레이를 켭니다.                                                                                                                       |
+| `paseo access disable`               | 로그인이 필요 없이 직접 연결을 허용하세요. 초대 전용 릴레이는 계속 켜져 있으며 호스트 비밀번호가 설정된 경우 여전히 필요합니다.                                                                                                   |
+| `paseo access require-relay-invites` | 초대 전용 릴레이를 활성화하고 직접 연결을 그대로 유지하세요. 취소할 수 없습니다.                                                                                                                                                  |
+| `paseo access invite`                | 일회용 초대를 만듭니다. `--account <name>`는 새로운 사람을 초대합니다. `--add-device <accountId>`는 기존 계정에 장치를 추가합니다. `--role <collaborator\|owner>`(기본 `collaborator`); `--expires <duration>`(기본 `24h`). |
+| `paseo access ls`                    | 계정(`owner`, `collaborator` 또는 `service` 역할 포함), 로그인된 장치 및 보류 중인 초대를 나열합니다.                                                                                                                               |
+| `paseo access revoke <id>`           | 계정을 제거하거나(`acc_`), 장치에서 로그아웃하거나(`cred_`), 초대를 취소합니다(`inv_`). 활성 세션을 즉시 연결 해제합니다.                                                                                                        |
 
 ```bash
 paseo access enable

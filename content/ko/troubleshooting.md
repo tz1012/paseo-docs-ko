@@ -36,7 +36,7 @@ Paseo는 번들로 묶는 대신 머신에 설치된 에이전트 CLI를 실행�
 **설정 → 호스트 → 공급자**를 열고 공급자를 선택한 다음 해당 공급자의 ⋮ 메뉴에서 **진단 보고서**를 선택하세요. 다음 행을 확인하세요.
 
 - **해결된 경로**: Paseo가 바이너리를 찾은 위치 또는 `not found`.
-- **데몬 경로**: `PATH` 데몬이 검색합니다. 와 비교해보세요 `echo $PATH` 새로운 터미널에서.
+- **Daemon PATH**: 데몬이 검색하는 `PATH`입니다. 새로운 터미널에서 `echo $PATH`와 비교해 보세요.
 - **버전**: 바이너리가 정상적으로 실행되는지 여부입니다.
 
 단말기나 에이전트에게 동일한 보고서를 요청할 수 있습니다.
@@ -71,6 +71,12 @@ A `not found` 바이너리 디렉토리가 누락된 **데몬 PATH**와 결합�
 `command` 걸립니다 `[binary, ...args]` 해당 공급자에 대한 기본 시작 명령을 대체합니다(참조: [커스텀 바이너리](/docs/providers/custom#custom-binary)). 실행 `which -a claude` 바이너리 경로를 찾으려면. 실행 `type -a claude` 여부를 확인하기 위해 `claude` 쉘 별칭 또는 함수입니다. Paseo가 바이너리를 직접 실행하기 때문에 별칭과 기능이 작동하지 않으므로 `command` 기본 실행 파일에서. 편집 후 `config.json`, 구성을 다시 로드합니다(참조: [config.json에 대한 변경 사항이 적용되지 않습니다.](#changes-to-configjson-do-not-take-effect)).
 
 참조 [맞춤 제공업체](/docs/providers/custom) 대체 엔드포인트, 프로필, 사용자 정의 바이너리 및 ACP 에이전트의 경우 [공급자](/docs/providers) 에이전트별 설치 단계의 경우.
+
+## 로그인을 별도로 확인하세요
+
+공급자는 **준비됨**(`paseo provider ls`에서 **사용 가능**)을 표시할 수 있으며 메시지를 보낼 때 여전히 로그인 오류를 반환할 수 있습니다. Paseo는 Claude Code 및 Codex 실행 파일을 찾을 수 있는지 확인합니다. Antigravity의 경우 Paseo는 `agy`에서 보고한 버전도 확인합니다.
+
+데몬과 동일한 사용자 및 공급자 환경을 사용하여 데몬 호스트에서 로그인을 확인하세요. 예를 들어 Claude Code에 대해 `claude auth status`를 실행합니다. 진단 보고서에는 진단이 해당 명령의 결과를 얻은 경우에만 **Auth** 행이 포함됩니다.
 
 ## Paseo 환경이 단말기와 다를 수 있는 이유
 

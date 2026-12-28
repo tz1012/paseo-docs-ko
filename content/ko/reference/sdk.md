@@ -46,14 +46,17 @@ Relay E2EE 클라이언트도 통과할 수 있습니다. `e2ee.enabled` 그리�
 
 다음 이후에 새 클라이언트 생성 `close()`.
 
-## `client.agents` {#클라이언트에이전트}
+## `client.agents` {#clientagents}
 
 | 방법               | 결과                 | 행동                                                                                                     |
-| -------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| -------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `list(options?)`     | `PaseoAgentListResult` | 에이전트 페이지를 나열합니다. `scope`, `filter`, `sort`, `page`, 그리고 `subscribe` 데몬 디렉터리 쿼리와 일치합니다. |
 | `create(options)`    | `PaseoAgentHandle`     | 에이전트와 새로운 작업공간을 생성합니다. `cwd`. 필요하다 `config`.                                         |
 | `ref(agentOrId)`     | `PaseoAgentHandle`     | 가져오지 않고 로컬 핸들을 만듭니다.                                                                     |
 | `subscribe(handler)` | 구독 취소 기능   | 이 API 인스턴스의 로컬 리스너입니다. 소유가 필요합니다 `list({ subscribe: {} })` 관찰.               |
+| `subscribeAttention(listener)` | 구독 | 에이전트에게 사람의 확인이 필요할 때 알립니다. [에이전트 확인 필요 알림](#agent-attention)을 참조하세요. |
+| `listRecentProviderSessions(options?)` | `PaseoRecentProviderSessionsResult` | 가져올 수 있는 제공자 세션을 나열합니다. [공급자 세션](#provider-sessions)을 참조하세요.                         |
+| `import(options)`                      | `PaseoAgentHandle`                  | 공급자 세션을 에이전트로 가져옵니다.                                                                      |
 
 `list({ subscribe: {} })` 또한 `subscriptionId` 그리고 소유한 `subscription`. 그 `subscribe({ snapshot, update, error? })` 콜백은 범위가 지정된 와이어 업데이트 전에 스냅샷을 수신합니다. `release()` 관찰을 종료합니다. 가능 데몬은 ID를 할당하고 관찰을 독립적으로 유지합니다. 이전 데몬은 로컬 ID와 설정된 공유 전달 동작을 사용합니다. 일반 목록은 관찰을 생성하지 않습니다. 작업공간 목록에도 동일한 계약이 적용됩니다. 참조 [공급자 및 이벤트](/docs/sdk/providers-and-events).
 
@@ -98,6 +101,75 @@ toolPolicy: {
 
 A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는 `shell` 오픈코드에서). MCP 도구와 일치하지 않습니다.
 
+### 에이전트 확인 필요 알림 {#agent-attention}
+
+`subscribeAttention(listener)`는 에이전트가 완료되거나 실패하거나 권한 응답을 기다릴 때 호스트에서 발생하는 실시간 확인 필요 알림을 전달합니다. 턴마다 이벤트가 발생하는 것은 아닙니다. 에이전트가 자신이 시작한 에이전트를 기다리는 상태에서 턴이 끝나면 `finished` 알림이 발생하지 않으며, 이미 보류 중인 권한 요청이 있을 때 새 요청이 도착해도 알림이 추가되지 않습니다. 미리 에이전트를 나열하거나 추적할 필요는 없습니다. 구독을 중지하려면 반환된 함수나 `release()`를 호출하세요.
+
+```ts
+const attention = paseo.agents.subscribeAttention((event) => {
+  if (event.type === "error") {
+    console.error(event.error);
+    return;
+  }
+  console.log(event.agentId, event.reason, event.timestamp);
+});
+await attention.ready;
+
+// When you are done
+await attention.release();
+```
+
+| 이벤트                                               | 의미                                           |
+| --------------------------------------------------- | ------------------------------------------------- |
+| `{ type: "attention", agentId, reason, timestamp }` | `reason`는 `finished`, `error` 또는 `permission`입니다. |
+| `{ type: "error", error }`                          | 구독이 실패하여 해제되었습니다.         |
+
+상위 에이전트가 있는 에이전트와 백그라운드 에이전트는 확인 필요 알림을 발생시키지 않습니다.
+
+이벤트는 실시간으로만 전달됩니다. 연결이 끊어진 동안 발생한 알림은 재전송되지 않습니다. 놓친 상태를 확인하려면 에이전트의 `requiresAttention`과 `attentionReason`을 읽으세요.
+
+이벤트를 받으려면 `workspace.read` 또는 `hub.execute` 권한이 필요합니다. `daemon.read`만 있고 두 권한이 모두 없는 호출자의 구독은 `ready`가 성공적으로 완료되지만 이벤트는 수신하지 않습니다.
+
+클라이언트가 연결되어 있지 않거나 호스트가 `features.explicitEventSubscriptions`를 지원하지 않으면 `subscribeAttention`은 예외를 발생시킵니다. `paseo.dispose()`를 호출하거나 클라이언트를 닫아도 구독이 종료됩니다.
+
+### 공급자 세션 {#provider-sessions}
+
+공급자는 Paseo 외부에서 시작된 세션을 포함해 자체 세션을 저장합니다. `listRecentProviderSessions`는 어떤 에이전트도 보유하지 않은 세션을 최근 활동 순서로 반환하고 `import`는 그중 하나를 에이전트로 가져옵니다.
+
+```ts
+const { entries } = await paseo.agents.listRecentProviderSessions({ cwd: "/repo/app" });
+const session = entries[0];
+if (session) {
+  const agent = await paseo.agents.import({
+    providerId: session.providerId,
+    providerHandleId: session.providerHandleId,
+    cwd: session.cwd,
+  });
+}
+```
+
+| 목록 옵션 | 의미                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `cwd`       | 이 디렉터리의 세션만.                                                               |
+| `providers` | 이 공급자 ID만 있습니다.                                                                       |
+| `since`     | 이 ISO 8601 시간 이후에 활성화된 세션만 해당됩니다.                                           |
+| `limit`     | 반환할 개수(최대 200개). 기본값은 20입니다.                                               |
+| `query`     | 대소문자를 무시하고 텍스트를 검색합니다. 공백 값은 무시됩니다. `features.importSessionSearch`가 필요합니다. |
+
+결과는 `entries`를 포함하며 각 항목에는 `providerId`, `providerLabel`, `providerHandleId`, `cwd`, `title`, `firstPromptPreview`, `lastPromptPreview`, `lastActivityAt`가 있습니다. `filteredAlreadyImportedCount`는 이미 에이전트가 보유하고 있어 제외된 세션 수입니다. `providerErrors`는 자체 세션을 나열하지 못한 공급자를 표시합니다. 보고할 내용이 없으면 두 필드는 생략됩니다.
+
+| 가져오기 옵션                    | 의미                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `providerId`, `providerHandleId` | 필수의. 나열된 세션입니다.                                                                                  |
+| `cwd`                            | 필수의. 나열된 세션의 디렉터리입니다.                                                                      |
+| `workspaceId`                    | 이 작업공간으로 가져옵니다. `features.importSessionWorkspaceTarget`가 필요합니다.                                      |
+| `newWorkspace`                   | `true`는 `cwd`의 새 작업 공간으로 가져옵니다. 이전 호스트는 이를 무시하고 이미 열려 있는 작업 공간을 사용합니다. |
+| `labels`                         | 에이전트의 라벨입니다.                                                                                              |
+
+`workspaceId` 또는 `newWorkspace`를 전달하고 둘 다 전달하지는 마십시오. 어느 쪽도 사용하지 않으면 에이전트는 `cwd`에 열려 있는 작업 공간에 참여하거나 Paseo가 작업 공간을 만듭니다.
+
+목록에는 `workspace.read` 권한이 필요합니다. 가져오기에는 `workspace.write`가 필요합니다. 둘 다 `requestId`와 `timeoutMs`를 사용합니다.
+
 ### 에이전트 핸들 {#agent-handle}
 
 | 회원                                                   | 결과                                     | 행동                                                                                                                                                                                                                       |
@@ -119,10 +191,34 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 | `features`                                               | 에이전트 기능 또는 `null`                   | 더 이상 사용되지 않습니다. 사용하다 `controls` 그리고 `options`.                                                                                                                                                                                      |
 | `runtimeInfo`                                            | 런타임 정보 또는 `null`                     | 라이브 제공자, 세션 ID, 모델, 사고 옵션 및 모드.                                                                                                                                                                   |
 | `archivedAt`                                             | `string \| null`                           | 아카이브 타임스탬프 `null` 에이전트가 활성 상태인 동안.                                                                                                                                                                           |
+| `provider`                                               | 공급자 ID 또는 `null`                      | 에이전트가 실행되는 공급자입니다.                                                                                                                                                                                                    |
+| `title` | `string \| null` | 에이전트 제목. |
+| `labels`                                                 | 라벨 또는 `null`                           | 에이전트의 라벨.                                                                                                                                                                                                           |
+| `model`                                                  | `string \| null`                           | 선택된 모델.                                                                                                                                                                                                                |
+| `currentModeId`                                          | `string \| null`                           | 사용중인 모드입니다.                                                                                                                                                                                                                   |
+| `thinkingOptionId`                                       | `string \| null`                           | 구성된 사고 옵션; `null`는 공급자 기본값을 의미하기도 합니다.                                                                                                                                                            |
+| `effectiveThinkingOptionId`                              | `string \| null`                           | 공급자 기본값을 포함하여 사용 중인 사고 옵션입니다.                                                                                                                                                                          |
+| `requiresAttention`                                      | `boolean \| null`                          | 에이전트가 확인을 기다리고 있는지 여부입니다.                                                                                                                                                                                  |
+| `attentionReason`                                        | 이유 또는 `null`                           | 주의가 필요한 이유.                                                                                                                                                                                                        |
+| `attentionTimestamp`                                     | `string \| null`                           | 관심이 필요하기 시작했을 때.                                                                                                                                                                                             |
+| `sessionMetrics`                                         | 측정항목 또는 `null`                          | 공급자가 보고하는 세션 측정항목입니다.                                                                                                                                                                                          |
+| `createdAt`                                              | `string \| null`                           | 생성 타임스탬프.                                                                                                                                                                                                            |
+| `updatedAt`                                              | `string \| null`                           | 마지막 업데이트 타임스탬프입니다.                                                                                                                                                                                                         |
+| `lastUserMessageAt`                                      | `string \| null`                           | 마지막 사용자 메시지의 타임스탬프입니다.                                                                                                                                                                                            |
+| `background`                                             | `boolean \| null`                          | 기본 목록, 탭 및 알림에서 숨겨집니다.                                                                                                                                                                            |
 | `current()`                                              | `PaseoAgent \| null`                       | 이 핸들에서 관찰된 현재 세부 값입니다. 절대 가져오지 않습니다.                                                                                                                                                                 |
 | `refresh(requestId?)`                                    | `PaseoAgentRefetchResult \| null`          | 현재 에이전트 및 프로젝트 배치를 가져옵니다.                                                                                                                                                                               |
 | `reload(options?)`                                       | `Promise<PaseoAgentRefetchResult \| null>` | 현재 구성으로 공급자 세션을 다시 열고 세션 열기 후크를 다시 실행합니다. 실행 중인 모든 회전을 중단하고 새로 고친 스냅샷을 반환합니다. 옵션: `requestId`.                                                   |
 | `send(text, options?)`                                   | `Promise<void>`                            | 데몬이 프롬프트를 수락하면 해결됩니다.                                                                                                                                                                                   |
+| `cancel(options?)` | `Promise<void>` | 실행 중인 턴을 중지합니다. |
+| `delete(options?)`                                       | `Promise<void>`                            | 에이전트와 해당 기록을 영구적으로 삭제합니다. 보관하려면 `archive()`를 사용하세요.                                                                                                                                                   |
+| `unarchive(options?)`                                    | `Promise<void>`                            | 에이전트를 다시 로드하지 않고 보관 취소합니다. `features.unarchiveAgent`가 필요합니다.                                                                                                                                                 |
+| `clearAttention(options?)`                               | `Promise<void>`                            | 에이전트의 주의 상태를 지웁니다.                                                                                                                                                                                            |
+| `update(patch, options?)`                                | `Promise<void>`                            | `title`를 설정하고 `labels`를 병합합니다. 빈 제목은 무시됩니다. 생략한 라벨은 그대로 유지됩니다.                                                                                                                                     |
+| `applyConfig(patch, options?)`                           | `Promise<{ notice }>`                      | 모델, 모드, 사고 및 제공자 옵션을 함께 변경합니다. [실행 중인 에이전트 변경](#change-a-running-agent)을 참조하세요.                                                                                                           |
+| `rewind(options)`                                        | `Promise<void>`                            | 대화, 파일 또는 둘 다를 이전 사용자 메시지로 반환합니다.                                                                                                                                                           |
+| `buildForkContext(options?)`                             | `Promise<PaseoAgentForkContextResult>`     | 에이전트 기록을 새 에이전트에 대한 첨부 파일로 패키지합니다.                                                                                                                                                                 |
+| `switchProvider(options)`                                | `Promise<PaseoAgentSwitchProviderResult>`  | 메시지를 보내지 않고 채팅을 다른 제공업체로 이동합니다.                                                                                                                                                                   |
 | `respondToPermission(options)`                           | `Promise<void>`                            | 보류 중인 권한에 다음으로 응답합니다. `requestId` 허용 또는 거부 포함 `response`.                                                                                                                                                  |
 | `setOptions(patch)`                                      | `Promise<void>`                            | 에이전트의 자체 공급자 옵션을 업데이트합니다. 최상위 키가 대체됩니다. `null` 키를 제거하므로 `config.json` 또는 공급자 기본값이 다시 적용됩니다. 공급자가 키를 실시간으로 적용할 수 없는 경우 거부됩니다.                                     |
 | `setMetadata(patch)`                                     | `Promise<void>`                            | 에이전트에 최상위 플러그인 메타데이터 키를 설정합니다. `null` 키를 제거합니다. 호스트 기능이 필요합니다 `entityMetadata`.                                                                                                                |
@@ -140,7 +236,7 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 | `queue.promote(messageId, activeTurnBehavior, options?)` | `Promise<PaseoAgentQueuePromoteResult>`    | 주어진 메시지를 사용하여 대기 중인 메시지를 즉시 승격합니다. `activeTurnBehavior`. 옵션: `requestId`, `timeout`.                                                                                                                   |
 | `queue.subscribe(listener, options?)`                    | `() => void`                               | 통화 `listener` 현재 대기열 상태와 모든 변경 사항에 대해. `onError` 실패한 읽기를 수신합니다. 구독 취소 함수를 반환합니다.                                                                                          |
 
-`workspaceId` 통해 `archivedAt` 핸들이 관찰한 마지막 스냅샷을 미러링합니다. 핸들 `ref()` 읽다 `null` 그들 모두를 위해 그때까지 `refresh()`, `reload()`, `run()`, `waitForFinish()`, 타임라인 다시 가져오기 또는 `subscribe()` 스냅샷을 제공합니다. 관찰된 스냅샷의 선택적 값은 다음과 같이 읽습니다. `null`. 부르다 `current()` 전체 스냅샷이 필요하거나 해당 상태를 구별해야 하는 경우.
+`workspaceId`부터 `background`까지 핸들이 관찰한 마지막 스냅샷을 미러링합니다. `ref()`의 핸들은 `refresh()`, `reload()`, `run()`, `waitForFinish()`, 타임라인 다시 가져오기 또는 `subscribe()`가 스냅샷을 전달할 때까지 모든 항목에 대해 `null`를 읽습니다. 관찰된 스냅샷의 선택적 값은 `null`로도 읽혀집니다. 전체 스냅샷이 필요하거나 해당 상태를 구별해야 하는 경우 `current()`를 호출하세요.
 
 `PaseoAgentRunResult` 포함 `status`, `final`, `error`, 그리고 `lastMessage`. `final` 핸들이 있는 경우 핸들을 새로 고칩니다.
 
@@ -148,20 +244,112 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 
 ### 타임라인 핸들 {#timeline-handle}
 
-`agent.timeline.refetch(options?)` 페이지를 가져옵니다. 옵션은 `direction`, `cursor`, `limit`, `projection`, `wholeTurns`, 그리고 `requestId`. `wholeTurns: true` 확장하다 `tail` or `before` 도달한 가장 오래된 턴의 시작으로 페이지를 다시 보냅니다. `{ direction: "tail", limit: 1, wholeTurns: true }` 최신 턴을 반환합니다. 그것은 필요하다 `features.wholeTurnTimeline`; 오래된 호스트는 이를 무시하고 다음 페이지를 반환합니다. `limit` 항목.
+`agent.timeline.refetch(options?)`는 크기가 제한된 단일 페이지(최대 200행 및 512 KiB, 항상 최소 한 행 전체)를 가져옵니다. 옵션은 `direction`, `cursor`, `limit`, `projection`, `wholeTurns`, `requestId`, `timeoutMs`, `signal`입니다. `limit`를 생략하거나 `0`을 전달하면 기본 크기의 페이지를 반환하고 이전 기록이 있으면 `hasOlder: true`를 포함합니다. `wholeTurns: true`는 `tail` 또는 `before` 페이지를 호스트의 페이지 크기 한도 내에서 해당 페이지가 도달한 가장 오래된 턴의 시작 부분으로 확장합니다. 큰 턴은 여러 페이지에 걸칠 수 있으므로 `before` 요청에 `startCursor`를 사용하거나 `pages()`로 이전 항목을 읽으세요. `features.wholeTurnTimeline`이 없는 이전 호스트는 `wholeTurns`를 무시하고 `limit`개의 항목으로 구성된 페이지를 반환합니다.
+
+`agent.timeline.pages(options?)`는 `limit: 0`을 보내지 않고 RPC를 한 번에 하나씩 호출하여 크기가 제한된 페이지를 순회하는 `AsyncIterable`을 반환합니다. `cursor`가 없으면 `"tail"`에서 시작해 `"before"`를 따라 이전 기록을 읽습니다. `cursor`가 있고 `direction`이 없거나 `direction: "after"`를 전달하면 `"after"`를 따라 이후 기록을 읽습니다. 옵션은 `direction`, `cursor`, `limit`(기본값 `200`, 양의 정수이며 호스트의 페이지 크기 한도 적용), `projection`, `wholeTurns`(역방향 순회만), `timeoutMs`, `signal`입니다. 호스트가 단조성을 위반한 커서를 반환하거나 리셋, 오래된 커서 또는 기록의 공백을 보고하거나 순회 도중 에포크를 변경하면 반복이 오류로 종료됩니다.
+
+`agent.timeline.fetchAll(options?)`는 끝에서부터 `pages()`를 역방향으로 순회하여 `{ agentId, agent, epoch, projection, entries, window, startCursor, endCursor, hasOlder, truncated, pageCount, totalCount? }`를 반환합니다. `entries`는 시간순으로 정렬됩니다. 옵션은 `pageSize`(기본값 `200`), `maxEntries`, `projection`, `timeoutMs`, `signal`입니다. `fetchAll()`은 항목을 메모리에 버퍼링하고 페이지마다 RPC를 호출하므로 긴 채팅에는 사용을 피하세요. 최근 기록 범위만 필요한 경우 `refetch()`, 스트리밍하면서 중간에 멈추려면 `pages()`를 사용하세요.
 
 `agent.timeline.subscribe(handler)` 이 에이전트에 대한 네트워크 수요를 설정하고 다시 연결한 후 복원합니다. 구독 취소 기능이 요구됩니다. 기다리다 `unsubscribe.ready` 작업을 시작하기 전에 초기 데몬 승인을 위해. 배달은 실시간으로만 이루어집니다. 다시 연결하면 로컬이 방출됩니다. `subscription_restored` 이벤트; 누락된 기록을 명시적으로 요청 `refetch()`. 실시간 교체는 이전 시대를 무효화합니다. 실시간 되감기는 다양한 항목을 제거하고 시대를 유지합니다. 콜백 형태, 페이징, 실패 동작을 확인하세요. [공급자 및 이벤트](/docs/sdk/providers-and-events#follow-timeline-events).
 
-## `client.projects` {#클라이언트프로젝트}
+`agent.timeline.search(query, options?)`는 전체 기록을 검색하고 `{ epoch, locations, nextCursor }`를 반환합니다. 각 위치에는 일치하는 메시지의 `seq` 및 `role`가 있고 현재 호스트에서는 일치하는 `count`가 있습니다. 다음 페이지에서는 `nextCursor`를 `cursor`로 ​​전달합니다. `null`는 없음을 의미합니다. 페이지 간 기록이 변경되면 거부하므로 첫 페이지부터 다시 시작하세요.
+
+`agent.timeline.listPrompts(options?)`는 기록의 모든 프롬프트에 대해 하나의 `{ seq, timestamp, preview }`인 `{ epoch, prompts }`를 반환합니다. `features.agentTimelinePromptIndex`가 필요합니다. 두 방법 모두 `requestId` 및 `timeoutMs`를 허용합니다.
+
+### 실행 중인 에이전트 변경 {#change-a-running-agent}
+
+이 섹션의 메서드와 `cancel`, `delete`, `unarchive`, `clearAttention` 및 `update`는 `requestId` 및 `timeoutMs`를 허용합니다. `rewind` 및 `buildForkContext`는 다른 필드와 동일한 개체에서 이를 사용합니다.
+
+`applyConfig`는 하나의 요청에서 `{ model?, modeId?, thinkingOptionId?, options? }`를 사용하므로 변경 사항 사이에 다른 어떤 것도 인터리브될 수 없습니다. `model: null` 및 `thinkingOptionId: null`는 공급자 기본값으로 돌아갑니다. `options`는 `setOptions`를 따릅니다. 최상위 키는 교체되고 `null`는 키를 제거합니다. 에이전트가 다른 공급자로 이동한 경우 변경 사항을 거부하려면 `expectedProvider`를 전달합니다. 공급자 거부로 인해 일부 필드가 계속 적용될 수 있습니다. `features.agentConfigApply`가 필요합니다.
+
+```ts
+const { notice } = await agent.applyConfig(
+  { model: "gpt-5.5", thinkingOptionId: "high" },
+  { expectedProvider: "codex" },
+);
+if (notice) console.log(notice.message);
+```
+
+`rewind`는 `{ messageId, mode }`를 사용합니다. 여기서 `mode`는 `conversation`, `files` 또는 `both`입니다. `capabilities`는 에이전트가 지원하는 모드를 알려줍니다. `features.rewind`가 필요합니다.
+
+`buildForkContext`는 `{ boundaryCursor?, boundaryMessageId? }`를 사용하여 기록의 특정 지점에서 중지합니다. `{ attachment, itemCount, boundaryMessageId, boundaryCursor }`를 반환합니다. 새 에이전트를 생성할 때 `attachments`에 `attachment`를 전달합니다. 이력이 없을 때는 `null`입니다. `boundaryCursor`에는 `features.agentForkContext` 및 `features.agentForkContextCursor`가 필요합니다.
+
+`switchProvider`는 `{ provider, model?, modeId?, thinkingOptionId?, options?, activeTurnBehavior? }`를 받아 `{ agent }`를 반환합니다. `provider`는 공급자 ID이고 `model`은 별도로 전달합니다. 프롬프트를 전송하지 않으며 다음 프롬프트는 새 공급자에서 실행되고 이전 대화의 요약을 전달합니다. 대기 중인 메시지 역시 새 공급자에서 실행됩니다. 턴이 실행 중이면 전환이 거부되지만 `activeTurnBehavior: "interrupt"`를 전달하면 공급자의 사용 가능 여부를 확인한 뒤 턴을 중지합니다. 권한 응답을 기다리는 에이전트는 항상 전환을 거부합니다. 전환이 거부되면 `AgentProviderSwitchError`가 발생합니다. `features.imperativeProviderSwitch`가 필요합니다.
+
+```ts
+await agent.switchProvider({ provider: "codex", model: "gpt-5.5" });
+await agent.send("Continue where we left off.");
+```
+
+실행 중인 턴이 끝났을 때 전환하려면 동일한 공급자와 설정을 받는 `providerSwitch`를 포함한 메시지를 큐에 넣으세요. 해당 메시지보다 먼저 큐에 들어간 메시지는 기존 공급자에서 실행되며, 해당 메시지와 이후 메시지는 새 공급자에서 실행됩니다. `send`와 `run`은 다른 `activeTurnBehavior` 또는 `sessionMode`와 함께 지정한 `providerSwitch`를 거부합니다. 모드는 `providerSwitch.modeId`에서 설정하세요.
+
+```ts
+await agent.send("Review what you see so far.", {
+  activeTurnBehavior: "queue",
+  providerSwitch: { provider: "codex", model: "gpt-5.5" },
+});
+```
+
+`respondToPermission`은 응답이 전송되면 Promise가 완료됩니다. `wait: true`를 전달하면 호스트가 `timeoutMs`(기본 15초) 내에 응답을 확인했을 때 Promise가 완료됩니다.
+
+호스트에 부족한 호스트 기능이 필요한 방법은 `HostFeatureUnsupportedError`를 사용하여 거부됩니다.
+
+### 공급자 하위 에이전트 {#provider-subagents}
+
+`agent.providerSubagents`는 공급자가 이 에이전트 세션 내에서 실행하는 하위 에이전트를 읽습니다. Paseo 하위 에이전트가 아닙니다.
+
+| 방법                                | 결과                        | 행동                                                                                                                                                 |
+| -------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `list(options?)`                 | `Promise<{ subagents }>`   | `includeArchived`는 보관된 항목을 추가합니다. `features.providerSubagents`가 필요합니다.                                               |
+| `timeline(subagentId, options?)` | 타임라인 페이지            | 옵션: `direction`, `cursor`, `limit`. `features.projectedSubagentTimeline`가 필요합니다.                                    |
+| `archive(options?)`              | `{ archived, skippedIds }` | 완료된 하위 에이전트를 보관합니다. `subagentIds` 또는 `parentSubagentId`를 사용하여 범위를 좁힙니다. `features.providerSubagentArchive`가 필요합니다. |
+| `subscribe(handler)` | 구독 | 실시간 `upsert`, `timeline`, `remove`, `subscription_restored`, `error` 이벤트를 전달합니다. `list()` 호출 전에 `ready`를 기다리세요. |
+
+```ts
+const events = agent.providerSubagents.subscribe((event) => {
+  if (event.type === "upsert") console.log(event.subagent.id, event.subagent.status);
+});
+await events.ready;
+const { subagents } = await agent.providerSubagents.list();
+```
+
+이벤트에는 기록이 포함되지 않습니다. `subscription_restored` 후에 `list()`를 다시 호출합니다.
+
+## `client.projects` {#clientprojects}
 
 | 방법               | 결과                   | 행동                                                                                       |
-| -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
+| ----------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
 | `list(options?)`     | `PaseoProjectListResult` | 활성 작업공간이 없는 프로젝트를 포함하여 등록된 모든 프로젝트를 나열합니다.                  |
-| `subscribe(handler)` | 구독 취소 기능     | 향후 프로젝트 업데이트를 요청합니다. 구독 취소는 수요를 방출합니다. `list()` 초기 상태를 제공합니다. |
+| `subscribe(handler)` | 구독 해제 함수 | 이후의 프로젝트 업데이트를 요청하며 구독을 해제하면 업데이트 요청이 제거됩니다. `list()`에서 초기 상태를 제공합니다. |
+| `add(cwd, options?)`                      | `PaseoProject`             | 호스트의 디렉터리를 프로젝트로 등록합니다.                                                |
+| `rename(projectId, customName, options?)` | `{ customName }`           | 사용자 정의 이름을 설정합니다. `null`는 Paseo가 파생한 이름으로 반환됩니다.                                  |
+| `remove(projectId, options?)`             | `PaseoProjectRemoveResult` | 프로젝트를 제거하고 해당 작업공간을 보관합니다.                                               |
 
 참조 [공급자 및 이벤트](/docs/sdk/providers-and-events#follow-provider-catalog-changes) 명시적인 이벤트 관찰 및 정리를 위해.
 
-## `client.workspaces` {#클라이언트작업공간}
+```ts
+const project = await paseo.projects.add("/Users/me/dev/storefront");
+await paseo.projects.rename(project.projectId, "Storefront");
+
+const result = await paseo.projects.remove(project.projectId);
+if (result.status === "blocked") {
+  for (const { workspaceId, warnings } of result.blocked) {
+    console.warn(workspaceId, warnings.map((warning) => warning.message).join(" "));
+  }
+  console.warn("Already archived:", result.removedWorkspaceIds);
+}
+```
+
+`remove`는 `{ force?, requestId?, timeoutMs? }`를 가져와서 다음 두 가지 결과 중 하나로 해결됩니다.
+
+- `{ status: "removed", removedWorkspaceIds }`.
+- 작업공간에 경고가 있는 경우 `{ status: "blocked", blocked, removedWorkspaceIds }`입니다. 프로젝트가 유지됩니다. `blocked`는 [작업 공간 아카이브](#workspace-archive)와 동일한 경고인 `PaseoArchiveWarning[]`와 함께 각 작업 공간을 나열합니다. `removedWorkspaceIds`는 일반적으로 비어 있습니다. 제거가 진행되는 동안 경고가 발생하면 해당 작업공간은 보관된 상태로 남습니다.
+
+`force: true`를 사용하면 Paseo는 플러그인 검사를 포함한 검사를 건너뛰고 프로젝트를 제거합니다. `timeoutMs`가 설정되지 않으면 `remove`에는 기한이 없습니다.
+
+`add`, `rename` 및 `remove`에는 `workspace.manage` 권한이 필요하며 `requestId` 및 `timeoutMs`를 허용합니다.
+
+## `client.workspaces` {#clientworkspaces}
 
 | 방법                             | 결과                        | 행동                                                                                                                 |
 | ---------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -171,6 +359,8 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 | `ref(workspaceOrId)`               | `PaseoWorkspaceHandle`        | 로컬 핸들을 만듭니다.                                                                                                  |
 | `archive(workspaceOrId, options?)` | `PaseoWorkspaceArchiveResult` | 먼저 핸들을 만들지 않고 보관합니다. 참조 [작업공간 아카이브](#workspace-archive).                                   |
 | `subscribe(handler)`               | 구독 취소 기능          | 이 API 인스턴스의 로컬 리스너입니다. 소유가 필요합니다 `list({ subscribe: {} })` 관찰.                           |
+| `listArchived(options?)`           | `{ workspaces, hasMore }`     | 보관된 작업공간을 최신 보관함부터 나열합니다. [보관된 작업공간](#archived-workspaces)을 참조하세요.                        |
+| `labels`                           | `PaseoWorkspaceLabelActions`  | 호스트의 레이블 카탈로그입니다. [작업공간 레이블](#workspace-labels)을 참조하세요.                                                     |
 
 `create({ source, agent, background })` 작업공간과 초기 에이전트를 함께 생성합니다. `agent` 다음을 제외한 에이전트 생성 옵션을 허용합니다. `worktree`, `git`, `onEvent`, `idempotencyKey`, 그리고 `requestId`. 세트 `background` 작업 공간 옵션에서; `agent.background` 거부됩니다. 참조 [결합 생성 예시](/docs/sdk/agents-and-workspaces#run-work-in-a-background-workspace).
 
@@ -191,10 +381,15 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 | `setTitle(title, requestId?)`            | `Promise<{ title: string \| null }>`    | 사용자 정의 제목을 설정합니다. 통과 `null` 파생된 작업공간 이름을 복원합니다.                                |
 | `setMetadata(patch)`                     | `Promise<void>`                         | 최상위 플러그인 메타데이터 키를 대체합니다. `null` 키를 제거합니다. 호스트 기능이 필요합니다 `entityMetadata`. |
 | `setPinned(pinned)`                      | `Promise<{ pinnedAt: string \| null }>` | 사이드바에서 작업 영역을 고정하거나 고정 해제합니다.                                                           |
-| `setLabel(name, { assigned })`           | `Promise<{ labels: string[] }>`         | 작업 공간에서 레이블을 할당하거나 제거하고 결과 레이블 목록을 반환합니다.                      |
+| `setLabel(name, { assigned, color? })`   | `Promise<{ labels: string[] }>`         | 라벨을 할당하거나 제거합니다. `color`는 카탈로그에 새로운 이름에만 적용됩니다.                         |
 | `setBaseBranch({ baseRef, requestId? })` | `Promise<{ baseRef: string \| null }>`  | 차이점 및 변경 요청에 사용되는 기본 분기 참조를 업데이트합니다.                                  |
 | `archive(options?)`                      | `Promise<PaseoWorkspaceArchiveResult>`  | 이 작업공간을 보관합니다. 참조 [작업공간 아카이브](#workspace-archive).                                  |
 | `subscribe(handler)`                     | 구독 취소 기능                    | 로컬 리스너 필터링 작업공간 디렉토리가 이 ID로 업데이트됩니다.                                       |
+| `clearAttention(options?)`               | `Promise<void>`                         | 작업공간 에이전트의 주의 상태를 지웁니다.                                                  |
+| `markUnread(options?)`                   | `Promise<void>`                         | 가장 최근에 업데이트된 읽기 에이전트를 읽지 않은 상태로 표시합니다. 없을 경우 거부합니다.                         |
+| `scripts`                                | `PaseoWorkspaceScriptsHandle`           | `paseo.json`의 스크립트 및 서비스. [작업공간 스크립트](#workspace-scripts)를 참조하세요.                   |
+| `inspectRecovery(options?)`              | `Promise<PaseoWorkspaceRecoveryState>`  | 보관된 작업 영역을 복원할 수 있는지 여부를 나타냅니다.                                                    |
+| `restore(options?)`                      | `Promise<void>`                         | 보관된 작업 공간을 복원합니다. `timeoutMs`가 설정되어 있지 않으면 기한 없이 기다립니다.                    |
 
 ### 작업공간 아카이브 {#workspace-archive}
 
@@ -204,7 +399,36 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 
 위치 `archive(workspaceOrId, requestId)` 그리고 `handle.archive(requestId)` 양식은 더 이상 사용되지 않습니다. 패스 `{ requestId }` 대신.
 
-## `client.terminals` {#클라이언트 터미널}
+### 보관된 작업공간 {#archived-workspaces}
+
+`listArchived`는 `{ limit?, query?, workspaceId?, includeBackground?, before?, signal?, requestId?, timeoutMs? }`를 사용합니다. `limit`의 기본값은 50이고 최대 200입니다. 다음 페이지에서는 마지막 행의 `{ archivedAt, workspaceId }`를 `before`로 전달합니다.
+
+`inspectRecovery()`는 `{ kind: "recoverable", action, ... }` 또는 `{ kind: "unavailable", reason, message }`를 반환합니다.
+
+### 작업공간 라벨 {#workspace-labels}
+
+| 방법                                | 결과                        | 행동                                                                                                                                                 |
+| ------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `list(options?)`                     | `Promise<{ labels }>`                        | 각 레이블은 `{ name, color }`입니다.                                                |
+| `update({ name, newName?, color? })` | `Promise<{ label, affectedWorkspaceCount }>` | 어디에서나 라벨의 이름을 바꾸거나 색상을 다시 지정합니다. `requestId` 및 `timeoutMs`도 사용합니다. |
+| `inspectDelete(name, options?)`      | `Promise<{ affectedWorkspaceCount }>`        | 삭제로 인해 변경될 작업공간 수를 계산합니다.                                    |
+| `delete(name, options?)`             | `Promise<{ affectedWorkspaceCount }>`        | 카탈로그와 모든 작업공간에서 레이블을 제거합니다.                         |
+| `subscribe(listener)`                | `PaseoWorkspaceLabelsSubscription`           | 카탈로그 변경 사항을 제공합니다. 중지하려면 이를 호출하거나 `release()`를 호출하세요.                     |
+
+구독은 현재 카탈로그를 보내지 않습니다. `ready`를 기다린 후 `list()`를 호출합니다. `paseo.dispose()`도 종료됩니다.
+
+| 이벤트                                       | 의미                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| `{ type: "upsert", label, previousName? }`  | 라벨이 추가되거나 변경되었습니다. `previousName`는 이름 바꾸기로 설정됩니다.   |
+| `{ type: "remove", name }`                  | 라벨이 삭제되었습니다.                                               |
+| `{ type: "subscription_restored", labels }` | 재연결 후 이벤트 전달이 재개되었습니다. `labels`는 전체 카탈로그입니다. |
+| `{ type: "error", error }`                  | 구독이 실패하여 해제되었습니다.                          |
+
+### 작업공간 스크립트 {#workspace-scripts}
+
+`scripts.list(options?)`는 모든 스크립트를 반환합니다. `scripts.start(name, options?)`와 `scripts.stop(name, options?)`는 변경된 `PaseoWorkspaceScript`를 반환합니다. 세 메서드 모두 실패 시 호스트의 오류로 Promise가 거부됩니다.
+
+## `client.terminals` {#clientterminals}
 
 터미널 작업에는 작업 공간 터미널을 지원하는 호스트가 필요합니다. 이전 호스트는 터미널 요청을 받지 않습니다. SDK에서 업데이트 호스트 오류가 발생합니다.
 
@@ -225,18 +449,20 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 | `size`            | 선택적 초기 뷰포트: `{ rows, cols }`.                                                                             |
 | `requestId`       | 선택적 요청 상관 관계 ID입니다.                                                                                         |
 
-목록 옵션은 다음과 같습니다. `workspaceId`, `cwd`, 그리고 `requestId`. `workspaceId` 작업공간 디렉토리 외부에서 시작된 터미널을 포함하여 소유권을 선택합니다. 존재하는 경우, `cwd` 결과를 제한하지 않습니다. 신분증이 없으면, `cwd` 작업공간 루트 디렉토리를 기준으로 필터링합니다. 각 항목에는 다음이 포함됩니다. `id`, `workspaceId`, `cwd`, 그리고 `name`; `cwd` 터미널의 실제 시작 디렉터리입니다.
+목록 옵션은 `workspaceId`, `cwd` 및 `requestId`입니다. `workspaceId`는 작업공간 디렉토리 외부에서 시작된 터미널을 포함하여 소유권을 선택합니다. 존재하는 경우 `cwd`는 결과를 제한하지 않습니다. ID가 없으면 `cwd`는 작업공간 루트 디렉터리를 기준으로 필터링합니다. 각 항목에는 `id`, `workspaceId`, `cwd`, `name`가 포함되며, 하나가 설정된 경우 `title`가 포함됩니다. `cwd`는 터미널의 실제 시작 디렉터리이고 `title`는 수동 또는 쉘 보고 제목입니다.
 
 터미널 핸들은 다음을 노출합니다.
 
 | 방법              | 결과                                | 행동                                                                                         |
-| ------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `current()`         | `PaseoTerminal \| null`               | 생성 후 마지막 스냅샷, `ref(snapshot)`, 또는 새로 고침. ID로 만든 핸들은 비어 있는 상태로 시작됩니다. |
 | `refresh(options?)` | `Promise<PaseoTerminal \| null>`      | 터미널 스냅샷을 가져오거나 `null` 더 이상 존재하지 않을 때. 수락 `requestId`.          |
 | `write(data)`       | `number`                              | 키 이름을 해석하지 않고 리터럴 텍스트를 보냅니다. 입력의 UTF-16 길이를 반환합니다.            |
 | `sendKeys(keys)`    | `number`                              | 키 토큰을 확장하고 결합된 입력을 보냅니다. UTF-16 길이를 반환합니다.                      |
-| `capture(options?)` | `Promise<PaseoTerminalCaptureResult>` | 반품 `{ terminalId, lines, totalLines, requestId }`.                                          |
+| `capture(options?)` | `Promise<PaseoTerminalCaptureResult>` | `{ terminalId, lines, totalLines, requestId }`를 반환합니다. |
 | `kill(requestId?)`  | `Promise<void>`                       | 터미널 해체를 기다립니다. 이미 제거된 터미널을 종료하면 성공합니다.                       |
+| `rename(title, options?)`       | `Promise<void>`                       | 제목을 잘려서 최대 200자까지 설정합니다. `requestId` 및 `timeoutMs`를 허용합니다.              |
+| `subscribe(listener, options?)` | `PaseoTerminalSubscription`           | 화면을 스트리밍한 다음 실시간으로 출력합니다. [터미널 스트리밍](#terminal-streaming)을 참조하세요.          |
 
 `sendKeys()` 인식하다 `Enter`, `Tab`, `Escape`, `Space`, `BSpace`, `C-c`, `C-d`, `C-z`, `C-l`, `C-a`, 그리고 `C-e`. 다른 문자열은 문자 그대로 전달됩니다. 입력 방법은 명령 실행을 기다리거나 터미널이 입력을 소비했음을 확인하지 않고 전송됩니다.
 
@@ -244,7 +470,103 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 
 사용 `workspace.terminals.create(options?)` 그리고 `workspace.terminals.list(options?)` 핸들에서 작업공간 ID를 제공합니다. 생성에는 다음을 제외하고 동일한 옵션이 허용됩니다. `workspaceId`; 목록은 허용됩니다 `requestId`. 플러그인은 이러한 방법을 통해 `usePaseo()` 그리고 핸들러의 `paseo` 맥락.
 
-## `client.providers` {#클라이언트 제공자}
+### 터미널 스트리밍 {#terminal-streaming}
+
+`subscribe(listener, options?)`는 구독을 반환합니다. 중지하려면 이를 호출하거나 `release()`를 호출하세요. 필요한 출력이 있는 입력을 작성하기 전에 `ready`를 기다리십시오.
+
+```ts
+const terminal = client.terminals.ref(terminalId);
+let finish = () => {};
+const finished = new Promise<void>((resolve) => {
+  finish = resolve;
+});
+
+const stream = terminal.subscribe((event) => {
+  if (event.type === "output") process.stdout.write(event.data);
+  if (event.type === "replay" && event.replay.type === "data") {
+    process.stdout.write(event.replay.data);
+  }
+  if (event.type === "exit" || event.type === "error") finish();
+});
+
+await stream.ready;
+terminal.write("npm test; exit\r");
+await finished;
+await stream.release();
+```
+
+| 이벤트                        | 의미                                                                                                   |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `{ type: "output", data }`   | PTY 바이트를 `Uint8Array`로 사용합니다.                                                                         |
+| `{ type: "replay", replay }` | 현재 화면 내용: `replay.type`는 `begin`, `data` 청크, `end`입니다.                        |
+| `{ type: "exit", error? }`   | 스트림이 종료되었습니다. `error`는 호스트가 스트리밍을 계속할 수 없음을 의미합니다. 터미널이 반드시 종료되지는 않았습니다. |
+| `{ type: "error", error }`   | 호스트가 구독을 거부했거나 실패했습니다. `ready`는 거부되면 거부합니다.                      |
+
+`exit` 및 `error`는 구독을 해제합니다. 예를 들어 재연결 후 언제든지 새로운 재생이 시작될 수 있으므로 `begin`에서 화면을 지우십시오. `begin`는 `rows`, `cols` 및 `retainedHistoryLines`를 전달할 수 있습니다.
+
+| 옵션      | 의미                                                                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `restore`   | `{ mode, scrollbackLines? }`. `full-snapshot`(기본값)는 화면을 재생하고 스크롤백하고, `visible-snapshot`는 화면과 최근 행을 재생하고, `live`는 아무것도 하지 않습니다. |
+| `signal` | 취소 신호를 보내면 구독이 해제됩니다. 이미 취소된 신호를 전달하면 예외가 발생합니다. |
+| `requestId` | 상관관계 ID를 요청합니다.                                                                                                                                    |
+
+클라이언트가 연결되어 있지 않거나 호스트가 작업공간 터미널을 지원하지 않으면 `subscribe`는 예외를 발생시킵니다. `paseo.dispose()`를 호출하거나 클라이언트를 닫으면 모든 구독이 종료됩니다.
+
+## `client.schedules` {#clientschedules}
+
+cron 주기에 따라 프롬프트를 실행합니다. 실행 동작은 [일정](/docs/schedules)을 참조하세요. 모든 메서드에는 `automation.manage` 권한이 필요하며 알 수 없는 ID를 포함해 실패 시 호스트가 반환한 오류로 Promise가 거부됩니다. 호스트의 일부 범위에만 권한이 있는 호출자는 해당 범위 내의 일정만 조회하거나 변경할 수 있습니다.
+
+| 메서드 | 결과 | 동작 |
+| ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| `list(options?)`                | `Promise<PaseoScheduleSummary[]>` | 실행 기록이 없는 일정입니다.                                            |
+| `inspect(scheduleId, options?)` | `Promise<PaseoSchedule \| null>` | 개별 일정과 해당 실행 기록. |
+| `logs(scheduleId, options?)` | `Promise<PaseoScheduleRun[]>` | 실행 기록만 반환합니다. |
+| `create(options)`               | `Promise<PaseoScheduleSummary>`   | 일정을 만듭니다.                                                             |
+| `update(scheduleId, patch)`     | `Promise<PaseoSchedule>`          | 전달한 필드만 변경합니다.                                               |
+| `pause(scheduleId, options?)`   | `Promise<PaseoScheduleSummary>`   | 향후 실행을 중지합니다.                                                              |
+| `resume(scheduleId, options?)`  | `Promise<PaseoScheduleSummary>`   | 일정이 다시 실행됩니다.                                                           |
+| `delete(scheduleId, options?)`  | `Promise<void>`                   | 일정을 제거합니다.                                                           |
+| `runOnce(scheduleId, options?)` | `Promise<PaseoSchedule>` | 즉시 실행하며 실행이 끝나면 Promise가 완료됩니다. `timeoutMs`를 설정하지 않으면 제한 시간이 없습니다. |
+
+```ts
+const schedule = await client.schedules.create({
+  name: "morning-triage",
+  prompt: "Review overnight CI failures and summarize anything urgent.",
+  cadence: { type: "cron", expression: "0 9 * * 1-5", timezone: "America/New_York" },
+  target: {
+    type: "new-agent",
+    config: { provider: "codex/gpt-5.5", cwd: "/Users/me/dev/storefront" },
+  },
+});
+
+const run = await client.schedules.runOnce(schedule.id);
+const latest = run.runs.at(-1);
+console.log(latest?.status, latest?.error);
+```
+
+실행이 실패하더라도 `runOnce`의 Promise는 정상적으로 완료됩니다. `runs`의 `status`와 `error`를 읽어 결과를 확인하세요.
+
+모든 방법은 `requestId` 및 `timeoutMs`를 허용합니다. `create` 및 `update`는 다른 필드와 함께 사용됩니다.
+
+`create` 옵션:
+
+| 필드             | 의미                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `prompt`      | 필수의.                                                                                                      |
+| `cadence`     | 필수의. `{ type: "cron", expression, timezone? }`. 시간대는 기본적으로 UTC로 설정됩니다.                            |
+| `target` | 필수. `{ type: "agent", agentId }`는 기존 에이전트에 프롬프트를 보내고, `{ type: "new-agent", config }`는 새 에이전트를 생성합니다. |
+| `name`        | 선택적 이름.                                                                                                 |
+| `maxRuns`     | 이만큼 실행한 후에 일정을 완료하세요.                                                                    |
+| `expiresAt`   | 이 ISO 8601 시간에 일정을 완료하십시오.                                                                   |
+| `runOnCreate` | 또한 바로 한 번 실행해 보세요.                                                                                      |
+
+`new-agent` `config`는 `provider`(`provider/model`), `cwd`, `modeId`, `thinkingOptionId`, `options`, `systemPrompt`, `mcpServers`, `title`, `isolation`(`local` 또는 `worktree`) 및 `archiveOnFinish`(기본값은 `true`)입니다. `toolPolicy` 또는 `featureValues`를 허용하지 않습니다.
+
+`update`는 `name`, `prompt`, `cadence`, `maxRuns`, `expiresAt`, `newAgentConfig`를 받습니다. `null`은 `name`, `maxRuns`, `expiresAt`를 지웁니다. cron 주기에서 `timezone`을 생략하면 현재 시간대를 유지합니다. `newAgentConfig`는 `new-agent` 일정의 `provider`, `modeId`, `thinkingOptionId`, `cwd`, `isolation`, `archiveOnFinish`를 변경합니다.
+
+이전 클라이언트에서 저장된 일정에는 `{ type: "every", everyMs }` 주기가 남아 있을 수 있습니다. 이 값은 읽을 수 있지만 새로 저장할 때는 `cron`을 사용해야 합니다.
+
+## `client.providers` {#clientproviders}
 
 | 방법                                | 결과                        | 행동                                                                                                                                                 |
 | ------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -257,16 +579,52 @@ A `tool` 이름은 공급자마다 다릅니다(`Bash` 클로드 코드에서는
 | `listControls(draftConfig, options?)` | `PaseoProviderControlsResult` | 초안 에이전트가 표시할 컨트롤과 에이전트가 실행하고 해결하는 옵션을 반환합니다. `config.json` 기본값과 초안 `providerOptions`. |
 | `listFeatures(draftConfig, options?)` | `PaseoProviderFeaturesResult` | 더 이상 사용되지 않습니다. 사용하다 `listControls`.                                                                                                                          |
 | `diagnostic(provider)`                | 진단 결과             | 사람이 읽을 수 있는 설정 진단을 반환합니다.                                                                                                                |
-| `listUsage(options?)`                 | `PaseoProviderUsageResult`    | 정규화된 구독 기간, 잔액 및 공급자 세부 정보를 반환합니다. 지원되지 않는 경우 업데이트 호스트 오류로 거부됩니다. 옵션: `requestId`.       |
+| `listUsage(options?)`                 | `PaseoProviderUsageResult`    | 더 이상 사용되지 않습니다. [`client.usage.list()`](#clientusage)를 사용하세요.                                                                                                   |
 | `subscribe(handler)`                  | 구독 취소 기능          | 향후 카탈로그 업데이트를 요청합니다. 구독 취소는 수요를 방출합니다.                                                                                            |
 
-## `client.config` {#클라이언트 구성}
+## `client.usage` {#clientusage}
+
+[사용 소스](/docs/reference/plugins#usage-sources)에서 호스트의 계정에 대한 할당량 및 잔액 보고서를 읽습니다. `daemon.read` 권한이 필요합니다.
+
+```ts
+const { reports } = await client.usage.list();
+
+for (const entry of reports) {
+  if (entry.report.status !== "available") continue;
+  for (const window of entry.report.windows) {
+    console.log(entry.sourceLabel, window.label, window.usedPct);
+  }
+}
+```
+
+`list(options?)`는 `Promise<{ reports: PaseoUsageReportEntry[] }>`를 반환합니다. 모든 보고서가 도착하면 Promise가 완료되며 호스트에서 [사용량 기능이 꺼진](/docs/reference/configuration) 경우를 비롯하여 오류가 발생하면 호스트의 오류로 거부됩니다.
+
+| 옵션                   | 의미                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `agentId`                | 에이전트가 실행되는 계정만 해당됩니다. `reportIds`와 결합할 수 없습니다.                         |
+| `reportIds`              | 이러한 `id` 값이 있는 보고서만 해당됩니다. 호스트가 이전에 나열하지 않은 ID는 제외됩니다.         |
+| `forceRefresh`           | 호스트 캐시를 읽는 대신 다시 가져옵니다. 수동 사용 소스는 이 방법으로만 가져옵니다.   |
+| `onReport`               | `list`가 해결되기 전에 각 보고서가 도착하면 호출됩니다. 발생한 오류는 무시됩니다. |
+| `requestId`, `timeoutMs` | 요청 ID와 호스트를 기다리는 시간을 설정합니다.                                             |
+
+각 항목에는 `id`, `sourceId`, `sourceLabel`, `account`, `fetchedAt` 및 `report`가 있습니다. `report.status`는 다음 중 하나입니다.
+
+| 상태        | 의미                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `available`   | `windows`가 있고 `balances`, `details` 및 `planLabel`가 있을 수 있습니다.             |
+| `unavailable` | 할당량을 읽을 수 없습니다. `problem.kind`는 `expired`, `rejected` 또는 `no_quota`입니다. |
+| `error`       | 가져오기에 실패했습니다. `error`에 메시지가 있습니다.                                      |
+| `not_fetched` | 데몬이 시작된 이후 새로 고쳐지지 않은 수동 사용 소스입니다.     |
+
+사용 소스가 없는 이전 호스트는 공급자 사용 목록에서 보고서를 작성합니다. `forceRefresh`를 무시하고 `agentId`가 있는 `list`는 `HostFeatureUnsupportedError`를 거부합니다.
+
+## `client.config` {#clientconfig}
 
 `config.get(requestId?)` 데몬의 변경 가능한 구성을 반환합니다.
 
 `config.patch(patch, requestId?)` 업데이트된 구성을 검증하고 유지하며 반환합니다. 에이전트별 선택이 아닌 호스트 구성을 위해 이 관리 화면을 사용하십시오. 패치는 해당 데몬을 사용하는 모든 클라이언트와 향후 에이전트에 영향을 미칩니다.
 
-## `client.hosts` {#클라이언트호스트}
+## `client.hosts` {#clienthosts}
 
 선택한 데몬에 연결된 호스트를 관리합니다. 관리 데몬과 대상 모두 연결된 호스트를 지원해야 합니다.
 

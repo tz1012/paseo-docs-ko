@@ -40,7 +40,7 @@ Git 작업 트리는 다음을 지원합니다. [작업 공간](/docs/workspaces
 1. **새 작업 트리** 격리를 사용하여 작업 공간을 만듭니다. Paseo는 작업 트리를 생성하고 다음과 일치하는 파일을 복사합니다. `.worktreeinclude`, 설정 후크를 실행합니다.
 2. 해당 작업 공간에서 하나 이상의 에이전트 세션, 터미널 또는 서비스를 시작합니다.
 3. 기본 브랜치와의 차이점을 검토하고 풀 요청을 병합하거나 엽니다.
-4. 작업공간을 보관합니다. Paseo 관리 작업 트리를 사용하는 마지막 작업 공간이 아카이브된 후 Paseo는 분해를 실행하고 작업 트리 디렉터리를 제거합니다.
+4. 작업공간을 보관합니다. [보관처리로 제거되는 항목](#what-archiving-removes)을 참조하세요.
 
 예약된 실행은 기본적으로 완료되면 작업 영역을 보관합니다. **완료 시 보관**을 사용 중지하여 [계속 실행되는 작업공간](/docs/schedules#keep-run-workspaces) 및 해당 작업 트리는 수동으로 보관할 때까지 유지됩니다.
 
@@ -327,6 +327,11 @@ CLI([CLI 작업공간 명령](/docs/reference/cli#paseo-workspace)):
 paseo workspace ls
 paseo run --workspace <workspace-id> "implement auth"
 paseo workspace rename <workspace-id> "Auth rework"
+```
+
+보관은 `--force` 없이도 무시된 파일을 삭제할 수 있습니다. 이 명령을 실행하기 전에 [아카이브가 제거하는 항목](#what-archiving-removes)을 확인하세요.
+
+```bash
 paseo workspace archive <workspace-id>
 ```
 
@@ -340,3 +345,11 @@ paseo run \
   --base origin/main \
   "implement auth"
 ```
+
+### 보관처리로 제거되는 항목
+
+Paseo는 작업 트리를 소유하고 있으며 아직 이를 사용하는 활성 작업공간이 없음을 확인할 수 있는 경우에만 작업 트리 디렉토리를 제거합니다. 로컬 작업공간이나 수동으로 생성된 작업 트리를 사용하여 작업공간을 보관하면 체크아웃이 디스크에 유지됩니다.
+
+Paseo가 소유한 작업 트리의 제거가 예정된 경우 기본적으로 스테이징된 변경 사항, 스테이징되지 않은 변경 사항, Git에서 무시하지 않는 추적되지 않은 파일이 있으면 보관이 차단됩니다. `.worktreeinclude`로 복사된 파일을 포함하여 Git에서 무시하는 파일은 `--force` 없이도 디렉터리와 함께 삭제될 수 있습니다.
+
+`--force`(API에서는 `force: true`)를 사용하면 보관 안전 검사를 건너뛰고 커밋하지 않은 변경 사항과 추적되지 않은 파일을 삭제할 수 있습니다. 소유권 및 활성 작업공간 검사는 여전히 적용됩니다. 정리 작업이나 제거가 실패해도 작업공간은 보관될 수 있습니다. CLI에서는 보고할 사유가 있는 경우 **RETAINED PATH** 및 **REASON**을 표시합니다. JSON 출력에서 `removedDirectory`는 제거 성공 여부를 나타내고, `directoryLeftBehind`가 있으면 남겨진 경로와 사유를 포함합니다.

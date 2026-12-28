@@ -21,6 +21,7 @@ category: References
 - [버튼](#header-buttons) 작업공간 헤더와 [필드](#new-workspace-items) 새 작업 공간 화면에서
 - [설정 화면](#settings-screens) 설정 → 모양에서 밝고 어두운 테마;
 - 변환 및 데몬 푸시 에이전트 타임라인 행 [채팅 바닥글 항목](#chat-footer-items) 스크롤 채팅 하단에
+- Markdown의 펜스 코드 블록용 [코드 블록 렌더러](#code-block-renderers)
 - [알림](#notifications) 맞춤형 탭 라우팅을 통해 데스크톱, 웹 및 모바일 클라이언트에 제공됩니다.
 - 데몬 옆에서 실행되는 스키마 검증 RPC 핸들러 및 이벤트 스트림
 - [후크](#hooks) 작업 공간, 작업 트리 및 에이전트 작업을 변경하거나 관찰합니다.
@@ -300,6 +301,7 @@ Paseo는 클라이언트 코드에 다음 모듈을 제공합니다.
 비계의 `tsconfig.json` DOM 라이브러리를 생략합니다. 크로스 플랫폼에서 DOM 전역을 유지하세요.
 구성 요소; 추가하지 마세요 `/// <reference lib="dom" />` or `"DOM"` to `lib`.
 `layout.platform` React Native와 동일한 값을 전달합니다. `Platform.OS` 결정을 내리기 위해.
+데스크탑(Electron) 앱은 `"web"`를 보고합니다.
 
 ### 잡히지 않은 오류
 
@@ -382,7 +384,7 @@ export async function openDocumentation() {
 
 #### 작업공간 브라우저 열기
 
-사용 `navigation.openBrowser` 표면이나 패널에서. 렌더링하기 전에 가용성 확인
+`navigation`를 수신하는 모든 표면에서 `navigation.openBrowser`를 사용하세요. 렌더링하기 전에 가용성 확인
 행동. 이 작업 공간 패널은 다른 플랫폼에서 외부 링크를 선택합니다.
 
 ```tsx
@@ -692,7 +694,10 @@ config-directory 또는 credential-store locator env var이므로 사용자 지�
 공급자의 레이블이므로 실패한 로그인은 해당 공급자의 이름을 지정합니다. 전역 검색이 먼저 찾은 로그인
 그것을 유지 `harness`.
 
-이 범위에는 `instance`도 포함됩니다. 여기에는 공급자의 `id`와 `label`, 그리고 공급자가 자체 데이터 디렉터리를 쓰는 경우 `dir`이 들어갑니다. 각 보고서에는 해당 로그인으로 실행되는 공급자가 나열되며, 사용량 화면은 그 이름으로 카드 제목을 정합니다. 따라서 사용량 소스에서 레이블에 공급자 이름을 덧붙일 필요가 없습니다. 에이전트 세션 범위와 이전 버전의 호스트에는 `instance`가 없습니다.
+해당 범위에는 `instance`도 포함됩니다. 공급자의 `id`와 `label`, 그리고 자체 데이터
+디렉터리를 유지하는 경우 `dir`이 들어갑니다. 각 보고서에는 해당 로그인으로 실행되는 공급자가 나열되며 사용량 화면은
+그 공급자 이름으로 카드 제목을 정하므로 소스에서 레이블에 공급자 이름을 덧붙이지 않아도 됩니다. 에이전트 세션 범위와 이전
+호스트에는 `instance`가 없습니다.
 
 이름 자격 증명 저장소를 입력합니다. 입력이나 보고서에 자격 증명을 입력하지 마십시오. Paseo는 각각을 검증합니다.
 호출하기 전에 스키마에 대한 입력 `fetch()`. 모든 범위에서 동일한 키는 동일한 보고서입니다.
@@ -1355,9 +1360,11 @@ export default function contribute(client: PluginClientContext) {
 
 ### 서버 진입점 {#server-entry}
 
-**미출시 API.** 플러그인을 게시하기 전에 `requirements.paseo`에 `server.dataDir`, `server.host`, 비동기 서버 진입점을 도입한 릴리스 버전을 지정하세요.
+**미출시 API.** 플러그인을 게시하기 전에 `requirements.paseo`에 `server.dataDir`,
+`server.host`와 비동기 서버 진입점을 도입한 릴리스 버전을 지정하세요.
 
-서버 진입점은 `async`로 선언할 수 있습니다. 핸들러를 등록하기 전에 이곳에서 저장된 상태를 불러오거나 데이터베이스를 여세요.
+서버 진입점은 `async`로 선언할 수 있습니다. 이곳에서 저장된 상태를 불러오거나 데이터베이스를 연 후
+핸들러를 등록하세요.
 
 ```ts
 // index.server.ts
@@ -1372,11 +1379,18 @@ export default async function contribute(server: PluginServerContext) {
 }
 ```
 
-Paseo는 반환된 프로미스가 완료되어야 플러그인이 준비된 것으로 처리합니다. 프로미스가 거부되거나 결과가 정리 함수가 아니면 로드에 실패합니다. 서버 진입점의 제한 시간은 30초이며 그동안 데몬 시작도 대기하므로, 느린 네트워크 작업은 백그라운드에서 실행하세요.
+Paseo는 반환된 Promise가 완료되어야 플러그인이 준비된 것으로 처리합니다. Promise가 거부되거나 반환값이
+정리 함수가 아니면 로드에 실패합니다. 서버 진입점의 제한 시간은 30초이며 그동안 데몬 시작도 대기하므로
+느린 네트워크 작업은 백그라운드에서 실행하세요.
 
-`server.dataDir`은 이 데몬에서 플러그인이 쓸 수 있는 디렉터리인 `<PASEO_HOME>/plugin-data/<pluginId>`입니다. 서버 진입점이 실행되기 전에 생성됩니다. Paseo는 이 디렉터리를 삭제하지 않습니다. 다시 로드하거나, 비활성화하거나, 업데이트하거나, 제거해도 데이터가 남으므로 같은 플러그인 ID로 다시 설치하면 기존 데이터를 찾을 수 있습니다.
+`server.dataDir`는 이 데몬에서 플러그인이 쓸 수 있는 디렉터리인
+`<PASEO_HOME>/plugin-data/<pluginId>`입니다. 서버 진입점이 실행되기 전에 생성되며 Paseo는 이 디렉터리를 삭제하지 않습니다.
+다시 로드하거나 비활성화하거나 업데이트하거나 제거해도 디렉터리가 남으므로 동일한 플러그인 ID로 다시 설치하면
+기존 데이터를 사용할 수 있습니다.
 
-`server.host`는 플러그인을 실행하는 데몬의 `{ id, label }`입니다. `id`는 클라이언트 코드가 `host.id`로 읽는 값과 같습니다. `label`은 `paseo.hosts.list()`가 반환하는 호스트 이름입니다. 앱마다 저장된 호스트의 이름을 바꿀 수 있으므로 클라이언트의 `host.label`과 다를 수 있습니다.
+`server.host`는 플러그인을 실행하는 데몬의 `{ id, label }`입니다. `id`는 클라이언트 코드가
+`host.id`로 읽는 값과 동일합니다. `label`은 `paseo.hosts.list()`가 반환하는 호스트 이름입니다. 각 앱에서
+저장된 호스트의 이름을 변경할 수 있으므로 클라이언트의 `host.label`과 다를 수 있습니다.
 
 ## 알림 {#notifications}
 
@@ -1483,10 +1497,11 @@ export default function contribute(server: PluginServerContext) {
 이름은 다음과 같습니다 `subject.operation.position`: 주제, 작업, 다음 `before` or `after`. 이름은 수명 주기 위치를 식별합니다. Paseo가 대기하는지 여부는 아래 표에 표시된 후크별 속성입니다. `workspace` 모든 작업 공간을 포괄합니다. `worktree` git 작업 트리만 다룹니다. `terminal` Paseo가 작업 공간에서 시작하는 모든 터미널을 다룹니다. `command` 작업 트리 설정 및 해제 명령을 다룹니다.
 
 - Paseo가 계속되기 전에 대기 후크가 완료됩니다. 유효하지 않은 데이터를 던지거나 반환하거나 30초를 초과하면 작업이 실패합니다. `Plugin <id> <hook> failed: …`. 요청 변경 후크 수신 `{ request }` 완전한 교체 요청을 반환하거나 `undefined`.
-- [`workspace.archive.before`](#workspacearchivebefore) 예외입니다. 요청을 변경하는 대신 경고를 보고하고, 실패는 아카이브 실패 대신 경고가 됩니다.
-- 알림은 이벤트 객체를 수신하고 반환합니다. `Promise<void>`. Paseo는 기다리지 않습니다. 플러그인에 대해 오류가 기록되고 작업이 계속됩니다. `agent.turn.before` 그리고 `agent.permission.before` 차례가 시작되거나 권한이 보류될 때 알림이 발생합니다.
+- [`workspace.archive.before`](#workspacearchivebefore)는 한 가지 예외입니다. 요청을 변경하는 대신 경고를 보고하고, 실패는 아카이브 실패 대신 경고가 됩니다.
+- [결정 후크](#decision-hooks)도 예외입니다. 결정을 반환하며 필수 플러그인이 아니라면 실패를 무시합니다.
+- 알림은 이벤트 객체를 수신하고 `Promise<void>`를 반환합니다. Paseo는 기다리지 않습니다. 플러그인에 대해 오류가 기록되고 작업이 계속됩니다. `agent.turn.before`는 턴이 시작될 때 발생하는 알림입니다.
 
-모든 핸들러는 비동기식이어야 합니다. 턴 완료에는 성공, 실패, 취소가 포함됩니다. 검사하다 `outcome`. 권한 완료에는 모든 해결 방법이 포함됩니다. 검사하다 `resolution`.
+모든 핸들러는 비동기 함수여야 합니다. 턴 완료에는 성공, 실패 및 취소가 포함되므로 `outcome`을 검사하세요. 권한 요청 완료는 보류 중인 요청의 모든 해결 방식을 포함하므로 `resolution`을 검사하세요.
 
 에이전트 생성은 한 번만 이루어지며, `agent.create.before` 저장된 구성을 변경합니다. 열면 제공자 프로세스가 시작됩니다. 즉, 첫 번째 실행, 데몬 재시작 후 재개, 기록 읽기, 외부 세션 가져오기 또는 다시 로드가 시작됩니다. `agent.open.before` 매번 실행 전용 환경, 지침, 도구, MCP 서버 및 실행 랩을 제공합니다. 생성하면 에이전트가 열립니다. 기존 에이전트를 열어도 에이전트가 생성되지는 않습니다. 닫으면 실행 중인 인스턴스가 종료됩니다. 앱에서 탭을 여는 것은 별도의 작업입니다.
 
@@ -1504,33 +1519,45 @@ server.addHook("worktree.create.after", async ({ worktree }) => {
 
 Paseo는 반환된 Promise만 볼 수 있으므로 분리된 작업은 오류 보고 및 취소가 발생하지 않습니다. `signal`.
 
+#### 결정 후크 {#decision-hooks}
+
+`agent.permission.before`, `agent.message.before`, `access.admit.before`, `access.policy.before`, `access.invitation.before`는 작업에 대한 결정을 반환합니다. 작업을 그대로 진행하려면 `undefined`를 반환하세요. Paseo는 플러그인 ID 순서로 결정 요청을 보내며 하나의 플러그인이라도 `deny`를 반환하면 거부합니다.
+
+결정 후크는 **실패 시 허용(fail open)** 방식으로 동작합니다. 핸들러가 예외를 발생시키거나 잘못된 결과를 반환하거나 플러그인 처리 시간이 30초를 초과하면 Paseo는 오류를 플러그인 로그에 기록하고 해당 작업에 대해 그 플러그인이 내린 모든 결정을 무시한 채 진행합니다. [필수 플러그인](#required-plugins)의 경우 실패를 `deny`로 처리하므로 정책을 시행하는 플러그인은 필수로 지정하세요.
+
+알 수 없는 필드가 있는 결과 또는 400자를 초과하는 `message`는 유효하지 않습니다.
+
 ### 후크 목록 {#hook-list}
 
 | 후크                             | 기다림 | 페이로드                                                                                                                                                                               | 핸들러가 변경될 수 있음                                                     |
-| -------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `workspace.create.before`        | 응   | `{ request }`                                                                                                                                                                         | 전체 생성 요청                                                  |
-| `workspace.create.after`         | no    | `{ workspace }`                                                                                                                                                                       |                                                                        |
-| `workspace.archive.before`       | 응   | `{ workspace }`                                                                                                                                                                       | 아무것도; 반환 `{ warnings }` 강제되지 않은 아카이브를 차단하려면           |
-| `workspace.archive.after`        | no    | `{ workspace }`                                                                                                                                                                       |                                                                        |
-| `worktree.create.before`         | 응   | `{ request }`                                                                                                                                                                         | 생성 옵션 및 대상                                       |
-| `worktree.create.after`          | 응   | `{ worktree }`                                                                                                                                                                        | 작업 트리의 파일 생성을 중단하려면 던지세요.                         |
-| `agent.create.before`            | 응   | `{ request: { config, env?, metadata, workspaceId } }`                                                                                                                                | 다음을 제외하고 저장된 구성 `cwd`; `env`; `metadata`                           |
-| `agent.create.after`             | no    | `{ agent }`                                                                                                                                                                           |                                                                        |
-| `agent.open.before`              | 응   | `{ request }`                                                                                                                                                                         | 실행 전용 `env`, `appendSystemPrompt`, `tools`, `mcpServers`, `wrap` |
-| `agent.close.after`              | no    | `{ agent }`                                                                                                                                                                           |                                                                        |
-| `agent.archive.after`            | no    | `{ agent, archivedAt }`                                                                                                                                                               |                                                                        |
-| `agent.turn.before`              | no    | `{ agent, turnId }`                                                                                                                                                                   |                                                                        |
-| `agent.turn.after`               | no    | `{ agent, turnId, outcome }`                                                                                                                                                          |                                                                        |
-| `agent.permission.before`        | no    | `{ agent, request }`                                                                                                                                                                  |                                                                        |
-| `agent.permission.after`         | no    | `{ agent, requestId, resolution }`                                                                                                                                                    |                                                                        |
-| `terminal.create.before`         | 응   | `{ request }`                                                                                                                                                                         | `env`, `wrap`; 거절하기 위해 던져라                                         |
-| `command.run.before`             | 응   | `{ request }`                                                                                                                                                                         | `env`, `wrap`; 거절하기 위해 던져라                                         |
-| `access.admit.after`             | no    | `{ outcome: "admitted", authMethod, sessionId, credentialId, resumed }` or `{ outcome: "rejected", authMethod, reason }`                                                              |                                                                        |
-| `access.session.close.after`     | no    | `{ sessionId, reason }`                                                                                                                                                               |                                                                        |
-| `access.account.change.after`    | no    | `{ action: "created" \| "updated", accountId, labelChanged, permissionsChanged }`, `{ action: "revoked", accountId }`, or `{ action: "credential_revoked", credentialId, accountId }` |                                                                        |
-| `access.invitation.change.after` | no    | `{ action: "created" \| "redeemed" \| "revoked", invitationId, targetAccountId }`                                                                                                     |                                                                        |
-| `access.policy.change.after`     | no    | `{ previousMode, mode, previousRelayRequiresAuth, relayRequiresAuth, enrolledCredentialId }`                                                                                          |                                                                        |
-| `access.denied.after`            | no    | `{ operation, requirement, reason }`                                                                                                                                                  |                                                                        |
+| -------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `workspace.create.before`        | 예   | `{ request }`                                                                                                                                                                         | 전체 생성 요청                                                  |
+| `workspace.create.after`         | 아니요    | `{ workspace }`                                                                                                                                                                       |                                                                        |
+| `workspace.archive.before` | 예 | `{ workspace }` | 변경할 수 없음. 강제 보관이 아닌 경우 작업을 차단하려면 `{ warnings }`를 반환하세요. |
+| `workspace.archive.after`        | 아니요    | `{ workspace }`                                                                                                                                                                       |                                                                        |
+| `worktree.create.before`         | 예   | `{ request }`                                                                                                                                                                         | 생성 옵션 및 대상                                       |
+| `worktree.create.after` | 예 | `{ worktree }` | 작업 트리의 파일. 생성을 중단하려면 예외를 발생시키세요. |
+| `agent.create.before`            | 예   | `{ request: { config, env?, metadata, workspaceId } }`                                                                                                                                | 다음을 제외하고 저장된 구성 `cwd`; `env`; `metadata`                           |
+| `agent.create.after`             | 아니요    | `{ agent }`                                                                                                                                                                           |                                                                        |
+| `agent.open.before`              | 예   | `{ request }`                                                                                                                                                                         | 실행 전용 `env`, `appendSystemPrompt`, `tools`, `mcpServers`, `wrap` |
+| `agent.close.after`              | 아니요    | `{ agent }`                                                                                                                                                                           |                                                                        |
+| `agent.archive.after`            | 아니요    | `{ agent, archivedAt }`                                                                                                                                                               |                                                                        |
+| `agent.message.before`           | 예   | `{ request }`                                                                                                                                                                         | 아무것도 아님; [결정](#agentmessagebefore)을 반환합니다.                            |
+| `agent.turn.before`              | 아니요    | `{ agent, turnId }`                                                                                                                                                                   |                                                                        |
+| `agent.turn.after`               | 아니요    | `{ agent, turnId, outcome }`                                                                                                                                                          |                                                                        |
+| `agent.permission.before`        | 예   | `{ agent, request }`                                                                                                                                                                  | 아무것도 아님; [결정](#agentpermissionbefore)을 반환합니다.                         |
+| `agent.permission.after`         | 아니요    | `{ agent, requestId, resolution }`                                                                                                                                                    |                                                                        |
+| `terminal.create.before` | 예 | `{ request }` | `env`, `wrap`. 거부하려면 예외를 발생시키세요. |
+| `command.run.before` | 예 | `{ request }` | `env`, `wrap`. 거부하려면 예외를 발생시키세요. |
+| `access.admit.before`            | 예   | `{ request }`                                                                                                                                                                         | 아무것도 아님; 세션을 좁힐 수 있는 [결정](#accessadmitbefore)을 반환합니다. |
+| `access.policy.before`           | 예   | `{ request }`                                                                                                                                                                         | 아무것도 아님; [결정](#accesspolicybefore)을 반환합니다.                            |
+| `access.invitation.before`       | 예   | `{ request }`                                                                                                                                                                         | 아무것도 아님; [결정](#accessinvitationbefore)을 반환합니다.                        |
+| `access.admit.after`             | 아니요    | `{ outcome: "admitted", authMethod, sessionId, credentialId, resumed }` or `{ outcome: "rejected", authMethod, reason }`                                                              |                                                                        |
+| `access.session.close.after`     | 아니요    | `{ sessionId, reason }`                                                                                                                                                               |                                                                        |
+| `access.account.change.after`    | 아니요    | `{ action: "created" \| "updated", accountId, labelChanged, permissionsChanged }`, `{ action: "revoked", accountId }`, or `{ action: "credential_revoked", credentialId, accountId }` |                                                                        |
+| `access.invitation.change.after` | 아니요    | `{ action: "created" \| "redeemed" \| "revoked", invitationId, targetAccountId }`                                                                                                     |                                                                        |
+| `access.policy.change.after`     | 아니요    | `{ previousMode, mode, previousRelayRequiresAuth, relayRequiresAuth, enrolledCredentialId }`                                                                                          |                                                                        |
+| `access.denied.after`            | 아니요    | `{ operation, requirement, reason }`                                                                                                                                                  |                                                                        |
 
 ### 공유 페이로드
 
@@ -1670,7 +1697,7 @@ server.addHook("workspace.archive.before", async ({ workspace }, { signal }) => 
 - **아무것도 변경하지 않습니다.** 미리보기와 실제 아카이브의 페이로드가 동일하므로 핸들러가 이를 구분할 수 없습니다. 청소 `workspace.archive.after`.
 - **강제로 건너뜁니다.** 어쨌든 사용자가 보관처리하는 경우(`force: true`), Paseo는 후크를 호출하지 않습니다.
 - **플러그인은 병렬로 실행됩니다.** 각 플러그인의 시간은 30초입니다. Paseo 중단 `signal` 아카이브가 취소되거나 시간이 다 된 경우.
-- **실패는 경고입니다.** 던지기, 유효하지 않은 결과 또는 시간 초과는 `check_failed` 플러그인 이름을 경고하면 사용자가 강제할 때까지 아카이브가 계속 차단됩니다. 대신 다른 대기 후크는 작업을 실패합니다. 손상된 플러그인으로 인해 아카이브가 지연될 수는 있지만 방지할 수는 없습니다.
+- **실패는 경고로 처리됩니다.** 예외, 잘못된 결과 또는 시간 초과는 플러그인 이름을 포함한 `check_failed` 경고가 되므로 사용자가 강제 보관을 실행할 때까지 차단됩니다. 오류가 발생한 플러그인은 보관을 지연시킬 수 있지만 영구적으로 막을 수는 없습니다.
 
 ### 작업 공간.아카이브.이후
 
@@ -1786,7 +1813,7 @@ server.addHook("command.run.before", async ({ request }) => {
 **`port`는 아직 출시되지 않았습니다.** Paseo 0.22.3 이하에서는 이 후크를 거치지 않고 호스트에서 포트 스크립트를 실행합니다. 포트 스크립트에 실행 랩을 적용해야 하는 플러그인을 게시하기 전에 [`requirements.paseo`](#requirements)에 `port`가 추가된 릴리스 버전을 지정하세요.
 
 | 요청 필드 | 의미 |
-| --- | --- |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspaceId` | 읽기 전용. 작업 공간을 가리킵니다. 경로로 워크트리를 보관할 때 작업 공간 기록이 남아 있지 않으면 null입니다. |
 | `cwd` | 읽기 전용. 명령이 실행되는 위치입니다. |
 | `purpose` | 읽기 전용. `setup`, `teardown`, `port` 중 하나입니다. `port`는 `servicePorts.portScript` 실행을 뜻합니다. |
@@ -1927,7 +1954,7 @@ server.addHook("agent.open.before", async ({ request }) => ({
 - 래핑된 OpenCode 세션은 래핑 뒤에서 시작되는 자체 OpenCode 서버를 갖습니다. 기존 서버를 사용하도록 구성된 OpenCode 공급자는 서버를 시작할 수 없으므로 래핑된 열기가 실패합니다.
 - 하네스가 항상 에이전트 디렉터리에서 시작되는 것은 아닙니다. Codex는 데몬의 디렉토리에서 시작하고 OpenCode는 데몬의 디렉토리에서 서버를 시작합니다. `opencode-home` Paseo 홈 아래의 디렉토리입니다. 둘 다 해당 프로토콜을 통해 세션 디렉터리를 보냅니다. 실행 프로그램에 디렉토리가 필요한 경우 다음을 입력하세요. `request.cwd` 랩의 주장에서.
 - 랩 내부에 시스템 임시 디렉터리가 표시되도록 유지합니다. Paseo는 Pi를 시작하기 전에 Pi 확장을 작성하고 Claude Code는 거기에 도구 출력을 작성합니다. 빈 개인 디렉토리 뒤에 숨긴 실행 프로그램은 해당 세션을 중단합니다.
-- 랩은 Paseo가 세션을 위해 시작하는 프로세스(하네스, Paseo가 에이전트를 위해 호스팅하는 stdio MCP 서버, ACP 에이전트가 Paseo에 실행을 요청하는 터미널)를 다룹니다. Paseo의 호스트 터미널 도구, 공급자 가용성 및 카탈로그 프로브, 초안 검색은 Paseo 외부에서 실행됩니다.
+- 래퍼는 Paseo가 세션을 위해 시작하는 프로세스(하네스, Paseo가 에이전트에 제공하는 stdio MCP 서버 및 ACP 에이전트가 Paseo에 실행을 요청하는 터미널)에 적용됩니다. Paseo의 호스트 터미널 도구, 공급자 가용성 및 카탈로그 확인, 초안 검색은 래퍼 외부에서 실행됩니다.
 
 #### 세션을 열 때마다 지침을 추가합니다.
 
@@ -2162,6 +2189,40 @@ server.addHook("agent.archive.after", async ({ agent, archivedAt }) => {
 });
 ```
 
+### agent.message.before {#agentmessagebefore}
+
+Paseo가 프롬프트를 보내거나 대기열에 넣기 전에 프롬프트를 거부합니다. `{ request }` 수신:
+
+```ts
+interface PluginAgentMessageBeforeRequest {
+  readonly agent: {
+    readonly id: string;
+    readonly workspaceId: string | null;
+    readonly provider: string;
+    readonly cwd: string;
+    readonly title: string | null;
+  };
+  readonly text: string;
+  readonly source: "user" | "agent" | "queue";
+  readonly activeTurnBehavior?: string;
+  readonly messageId?: string;
+}
+```
+
+`source`는 에이전트를 대신해 전송한 프롬프트의 경우 `"agent"`, 턴이 실행 중인지 여부와 관계없이 `queue` 활성 턴 동작으로 전송한 사람의 프롬프트의 경우 `"queue"`, 나머지 경우 `"user"`입니다. `text`에는 이미지와 첨부 파일이 포함되지 않습니다. 새 에이전트의 초기 프롬프트에는 에이전트가 생성되기 전에 후크가 실행됩니다.
+
+`PluginAccessPolicyDecision`(`{ type: "allow" }`, `{ type: "deny", message? }` 또는 `undefined`)를 반환합니다. `deny`는 메시지를 거부하고 보낸 사람은 `message` 또는 `Message blocked by policy`를 받습니다. 발신자는 `policy_denied` 코드에 의존할 수 없습니다. 기존 에이전트에 대한 전송이 거부되면 메시지만 반환됩니다. 실패는 [결정 후크](#decision-hooks) 규칙을 따릅니다.
+
+```ts
+server.addHook("agent.message.before", async ({ request }) => {
+  if (request.text.includes("PRIVATE KEY")) {
+    return { type: "deny", message: "Remove the private key from the prompt." };
+  }
+});
+```
+
+후크는 앱, CLI 및 SDK가 사용하는 데몬 API를 통해 전송된 프롬프트를 다룹니다. 에이전트가 Paseo 도구를 사용하여 동일한 호스트에 있는 에이전트에 보내는 프롬프트, 예약된 실행 또는 음성 입력에 대해서는 실행되지 **않습니다**.
+
 ### 에이전트.턴.이전
 
 라이브 턴이 시작됩니다. 수신 `{ agent, turnId }`. 기록 재생이 실행되지 않습니다.
@@ -2174,7 +2235,7 @@ server.addHook("agent.turn.before", async ({ agent, turnId }) => {
 
 ### 에이전트.턴.이후
 
-라이브 턴이 완료, 실패 또는 취소됩니다. 수신 `{ agent, turnId, outcome }`. `outcome.kind` is `completed`, `failed`, or `canceled`. 페이로드에는 기록이 없습니다. 에이전트 타임라인에서 차례를 읽으세요. `refetch({ direction: "tail", limit: 1, wholeTurns: true })` 아래와 같이 최신 턴 전체를 반환합니다. 다음 항목을 유지하세요. `turnId` 같음 `event.turnId`, 다른 플러그인이 보낸 후속 조치와 같이 읽기 전에 시작되는 차례가 이 플러그인을 최신 플러그인으로 대체하기 때문입니다. 이 경우 필터링된 목록은 비어 있습니다. `event.turnId` is `null`. 다음을 읽는 이전 SDK를 기반으로 구축된 플러그인 `event.timeline` 빈 배열을 얻습니다.
+실행 중인 턴이 완료되거나 실패하거나 취소됩니다. `{ agent, turnId, outcome }`를 받으며 `outcome.kind`는 `completed`, `failed`, `canceled` 중 하나입니다. 페이로드에는 기록이 없습니다. 아래 예제는 `refetch({ direction: "tail", limit: 1, wholeTurns: true })`로 최신 출력을 읽습니다. 각 타임라인 페이지의 크기는 제한되어 있으므로(최대 200행 및 512 KiB) 큰 턴은 여러 페이지에 걸칠 수 있습니다. 턴 전체가 필요하면 `agent.timeline.pages({ wholeTurns: true })`를 사용하거나 시작 부분에 도달하거나 기록이 모두 소진될 때까지 `before` 요청에 `startCursor`를 전달하세요. `turnId`가 `event.turnId`와 같은 항목만 유지하세요. 다른 플러그인이 전송한 후속 메시지 등 읽기 작업 전에 실행된 새 턴이 해당 턴을 최신 턴의 위치에서 대체할 수 있기 때문입니다. 이 경우 필터링된 목록은 비어 있으며 `event.turnId`가 `null`인 경우에도 비어 있습니다. `event.timeline`을 읽도록 이전 SDK로 빌드한 플러그인은 빈 배열을 받습니다.
 
 #### 턴이 끝나면 후속 조치 보내기
 
@@ -2215,11 +2276,29 @@ Turn ends: "out of credits"
 기존 SDK를 사용하여 새 메시지를 보냅니다. 영구 일치 항목은 계속 후속 조치를 보냅니다.
 필요한 경우 플러그인에 제한이나 지연을 추가하세요. 첨부 파일과 도구 효과는 재생되지 않습니다.
 
-### 에이전트.허가.전
+### agent.permission.before {#agentpermissionbefore}
 
-허가 또는 질문이 보류 중이 됩니다. 수신 `{ agent, request }`; `request` is an `AgentPermissionRequest`. SDK를 통해 답변을 보냅니다.
+에이전트가 허가를 요청하거나 질문합니다. Paseo는 사용자에게 요청을 표시하기 전에 이 후크를 기다립니다. `{ agent, request }`를 수신합니다. `request`는 `AgentPermissionRequest`입니다. `PluginAgentPermissionDecision`를 반환합니다.
 
-플러그인이 이 후크를 등록하는 동안 짧은 유예 기간(약 20초) 후에만 에이전트의 부모에게 요청에 대한 알림이 전달됩니다. 해당 시간 내에 응답하는 플러그인은 상위 항목에 대한 오래된 알림을 방지합니다.
+에이전트의 [도구 정책](/docs/reference/sdk#tool-policy)이 먼저 응답합니다. 승인하거나 거부하는 요청은 이 후크에 도달하지 않으므로 필수 플러그인이라도 사전 승인된 도구를 차단할 수 없습니다.
+
+```ts
+type PluginAgentPermissionDecision =
+  | { readonly type: "passthrough" }
+  | { readonly type: "allow" }
+  | { readonly type: "deny"; readonly message?: string }
+  | void;
+```
+
+| 결정                     | 결과                                               |
+| ---------------------------- | ---------------------------------------------------- |
+| `allow`                      | Paseo는 요청을 표시하지 않고 승인합니다.        |
+| `deny` | Paseo는 사용자에게 요청을 표시하지 않고 `message`와 함께 거부합니다. |
+| `passthrough` 또는 `undefined` | 요청이 사용자에 대해 보류 상태로 유지됩니다.                  |
+
+핸들러가 동의하지 않으면 `deny`가 `allow`를 이기고 `allow`가 `passthrough` 및 `undefined`를 이깁니다. 실패는 [결정 후크](#decision-hooks) 규칙을 따릅니다. 공급자가 답변을 거부하면 요청은 사용자에 대해 보류 상태로 유지됩니다.
+
+플러그인이 이 후크를 등록하는 동안 짧은 유예 기간(약 20초) 후에만 에이전트의 부모에게 보류 중인 요청에 대한 알림이 전달됩니다. `passthrough`를 반환하고 해당 시간 내에 응답하는 플러그인은 상위 항목에 대한 오래된 알림을 방지합니다.
 
 #### 권한 요청에 응답
 
@@ -2230,26 +2309,18 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { shellCommand } from "./server/inspect";
 
 export default function contribute(server: PluginServerContext) {
-  server.addHook("agent.permission.before", async (event, context) => {
-    const command = shellCommand(event.request);
+  server.addHook("agent.permission.before", async ({ request }) => {
+    const command = shellCommand(request);
     if (command === null) {
       return;
     }
 
-    const agent = context.paseo.agents.ref(event.agent.id);
     if (/\brm\s+-rf\b/.test(command)) {
-      await agent.respondToPermission({
-        requestId: event.request.id,
-        response: { behavior: "deny", message: "Recursive deletion is blocked." },
-      });
-      return;
+      return { type: "deny", message: "Recursive deletion is blocked." };
     }
 
     if (command.trim() === "git status") {
-      await agent.respondToPermission({
-        requestId: event.request.id,
-        response: { behavior: "allow" },
-      });
+      return { type: "allow" };
     }
   });
 
@@ -2262,20 +2333,60 @@ export default function contribute(server: PluginServerContext) {
 | `rm -rf build`           | 거절됨                  |
 | `git status`             | 승인됨                  |
 | 기타 명령 또는 요청 | 사용자에 대해 보류 중으로 남아 있음 |
-| 이미 해결된 요청 | SDK 응답 실패        |
 
 정규 표현식은 쉘 파서가 아닌 예시 정책입니다. 권한 요청도 질문이 될 수 있습니다.
 계획 및 모드 변경; 허가를 요청한다고 해서 턴이 끝나지는 않습니다.
 
+예를 들어 외부 승인 후 나중에 응답하려면 `passthrough`를 반환하고 후크가 반환된 후 `context.paseo.agents.ref(agent.id).respondToPermission(...)`를 호출하세요. 후크 내에서 호출하지 마세요. 후크가 반환될 때까지 요청이 보류되지 않으므로 사용자는 이미 응답한 요청에 대해 계속 알림을 받을 수 있습니다.
+
 ### 에이전트.허가.이후
 
-보류 중인 요청이 응답되거나 삭제됩니다. 수신 `{ agent, requestId, resolution }`; `resolution` is an `AgentPermissionResponse`.
+보류 중인 요청이 응답되거나 삭제됩니다. `{ agent, requestId, resolution }`를 수신합니다. `resolution`는 `AgentPermissionResponse`입니다. `agent.permission.before`가 `allow` 또는 `deny`를 반환하여 응답한 요청에 대해서는 실행되지 않습니다.
 
 ```ts
 server.addHook("agent.permission.after", async ({ agent, requestId, resolution }) => {
   console.log(agent, requestId, resolution);
 });
 ```
+
+### access.admit.before {#accessadmitbefore}
+
+재연결 및 HTTP 요청을 포함하여 클라이언트가 인증된 후 액세스를 받기 전에 실행됩니다. 소유자만 열 수 있는 데몬의 로컬 소켓을 통한 연결이나 플러그인 자체 SDK 세션에 대해서는 실행되지 않습니다.
+
+`authMethod`, `transport`, `sessionId?`, `credentialId`, `resumed`, `permissions`, `scope?`, `expiresAt?` 및 `sessionMetadata?`와 함께 `{ request }`를 수신합니다. `PluginAccessAdmitDecision`를 반환합니다.
+
+| 결정                                                                | 결과                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------- |
+| `{ type: "allow", permissions?, scope?, expiresAt?, sessionMetadata? }` | 해당 제한을 적용하여 클라이언트 연결을 허용합니다. |
+| `{ type: "deny", reason?, message?, action? }` | 클라이언트 연결을 거부하며 이후 후크는 실행하지 않습니다. |
+| `undefined`                                                             | 변하지 않은                                   |
+
+- 플러그인은 플러그인 ID 순서로 한 번에 하나씩 실행되며 각 플러그인은 이전 플러그인이 범위를 좁힌 요청을 확인합니다.
+- `permissions` 및 `scope`는 세션 액세스 범위를 좁힐 수만 있습니다.
+- ISO 8601 타임스탬프인 가장 빠른 `expiresAt`가 승리합니다.
+- `sessionMetadata`는 얕은 병합입니다.
+- `action`는 `{ type: "open_url", url, label? }`입니다. Paseo는 URL이 `http:` 또는 `https:`가 아니면 이를 삭제합니다.
+- `reason`는 최대 64자입니다.
+
+실패는 [결정 후크](#decision-hooks) 규칙을 따릅니다.
+
+### access.policy.before {#accesspolicybefore}
+
+데몬이 클라이언트의 변경 사항을 액세스 정책이나 데몬 비밀번호에 적용하기 전에 실행됩니다. `{ request }` 수신:
+
+- `{ kind: "policy", previousMode, mode, previousRelayRequiresAuth, relayRequiresAuth }`
+- `{ kind: "password", action: "set" | "clear" }`
+
+`PluginAccessPolicyDecision`(`{ type: "allow" }`, `{ type: "deny", message? }` 또는 `undefined`)를 반환합니다. `deny`는 변경을 차단합니다. 실패는 [결정 후크](#decision-hooks) 규칙을 따릅니다.
+
+### access.invitation.before {#accessinvitationbefore}
+
+데몬이 액세스 초대를 생성하거나 사용하기 전에 실행됩니다. `{ request }`를 전달받습니다.
+
+- `{ kind: "create", targetKind, targetAccountId?, targetLabel?, targetPermissions?, expiresInMs? }`
+- `{ kind: "redeem", targetKind, targetAccountId }`
+
+`targetKind`는 `"existing_account"` 또는 `"new_account"`입니다. 위와 같이 `PluginAccessPolicyDecision`을 반환하세요. `deny`는 작업을 차단하며 초대 사용이 거부되면 해당 초대는 미사용 상태로 남습니다. 실패는 [결정 후크](#decision-hooks) 규칙을 따릅니다.
 
 ### 백그라운드 에이전트
 
@@ -2318,14 +2429,14 @@ Creation request
 ### 컨텍스트 및 정리
 
 | 계약                           | 행동                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `context.paseo`                    | 이 데몬에 연결된 기존 SDK                                                                            |
 | `context.signal`                   | 호출 시간 초과 또는 플러그인 중지 시 중단되었습니다. 외부 요청으로 전달                                          |
 | 입력 데이터                         | 분리된 스냅샷 반환된 요청 또는 SDK 명령을 통해 상태 변경                                        |
 | 등록결과                | 멱등성 제거기(예: `const remove = server.addHook(...); remove();`                                         |
 | 다시 로드, 비활성화, 제거, 종료 | 남은 등록이 제거되었습니다.                                                                                  |
 | 알 수 없는 후크 이름                  | 등록 실패                                                                                               |
-| 후크 시간 초과                       | 30초; 신호를 중단합니다. 대기 중인 후크는 보류 중인 작업에 실패합니다. 알림 처리기가 오류를 기록합니다. |
+| 후크 시간 초과                       | 30초; 신호를 중단합니다. 알림 처리기는 오류를 기록합니다. [이름 지정 및 타이밍](#naming-and-timing)은 각 대기 후크의 기능을 알려줍니다. |
 | 이벤트 핸들러 오류                | 플러그인에 대해 기록되었습니다. 원래 작업은 계속됩니다                                                              |
 | 이벤트 전달                     | 라이브, 최선의 노력; 재생, 지속성 또는 자동 재시도 없음                                                    |
 | 이벤트 동시성                  | 다양한 이벤트가 겹칠 수 있습니다. 콜백 완료 순서가 보장되지 않습니다.                                        |
@@ -2333,12 +2444,12 @@ Creation request
 ### 전체 예시
 
 | 플러그인                                                                                                 | 포함                                                                                            |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| [수명주기 로거](https://github.com/getpaseo/paseo/tree/main/plugin-examples/lifecycle-logger)       | 에이전트, 작업공간, 작업 트리, 터미널 및 명령 후크 환경 값이 수정된 JSON 로그 |
-| [수명주기 작업](https://github.com/getpaseo/paseo/tree/main/plugin-examples/lifecycle-actions)     | 후속조치, 권한, 환경, 공급자 전환, 워크트리 선택                        |
-| [에이전트 구성](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-configuration) | MCP 주입 및 Codex 샌드박스/승인 옵션                                                    |
-| [에이전트 도구](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-tools)                 | 플러그인 프로세스의 라벨 대상 도구 및 파일 작업                                      |
-| [작업 트렁크](https://github.com/getpaseo/paseo/tree/main/plugin-examples/worktrunk)                     | 워크트리 관리자(`create`, `remove`, `restore`) 및 에이전트 활동 마커                         |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [lifecycle-logger](https://github.com/getpaseo/paseo/tree/main/plugin-examples/lifecycle-logger) | 에이전트, 작업공간, 작업 트리, 터미널 및 명령 후크, 환경 변수 값을 가린 JSON 로그 |
+| [lifecycle-actions](https://github.com/getpaseo/paseo/tree/main/plugin-examples/lifecycle-actions) | 후속 조치, 권한(후크 안에서 직접 응답하는 예제이지만 대신 [결정 반환](#agentpermissionbefore)을 사용하세요), 환경, 공급자 전환, 작업 트리 선택 |
+| [agent-configuration](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-configuration) | MCP 주입과 Codex 샌드박스 및 승인 옵션 |
+| [agent-tools](https://github.com/getpaseo/paseo/tree/main/plugin-examples/agent-tools) | 라벨을 대상으로 하는 도구 및 플러그인 프로세스의 파일 작업 |
+| [worktrunk](https://github.com/getpaseo/paseo/tree/main/plugin-examples/worktrunk) | 작업 트리 관리자(`create`, `remove`, `restore`)와 에이전트 활동 마커 |
 
 다음을 사용하여 로거 출력 읽기 `paseo plugin logs lifecycle-logger` 아니면 호스트의 `daemon.log`.
 
@@ -2515,14 +2626,15 @@ Paseo는 경로, 헤더, 닫기 작업, 호스트 선택기, 오류 경계 및 �
 `Component` 수신 `PluginSidebarItemProps`:
 
 | 필드                     | 의미                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `theme`, `host`, `layout` | As in `PluginScreenProps`.                                                                    |
+| `navigation` | `PluginScreenProps`와 동일합니다. 대상을 열면 항목의 팝오버와 컴팩트 사이드바가 닫힙니다. 이전 앱은 값을 전달하지 않습니다. |
 | `currentScreen`           | `{ screenId, params }` 이 플러그인 화면이 항목 호스트에서 열려 있거나 `null`.            |
-| `openScreen(input)`       | 이 플러그인의 화면 중 하나를 엽니다. `{ screenId, params? }`. 알 수 없는 화면 ID가 발생합니다.        |
+| `openScreen(input)` | 이 플러그인의 화면 중 하나를 엽니다. `{ screenId, params? }`를 전달하며 알 수 없는 화면 ID에는 예외가 발생합니다. |
 | `openPopover(Content)`    | 열림 `Content` 와이드 레이아웃에서는 누른 행에 고정되고 컴팩트에서는 하단 시트로 고정됩니다. |
 
-`Content` 수신 `theme`, `host`, `layout`, `close()`, 그리고 `openScreen(input)`. 화면 열기
-팝오버를 닫습니다.
+`Content`는 `theme`, `host`, `layout`, `navigation`, `close()` 및 `openScreen(input)`를 수신합니다.
+화면, 에이전트, 작업 영역 또는 브라우저를 열면 팝오버가 닫힙니다.
 
 팝오버는 호스트 스크롤 래퍼나 외부 패딩이 없는 원시 경계 캔버스를 구성 요소에 전달합니다.
 (`minWidth: 280`, `maxWidth: 420`, `maxHeight: 440` 넓은 레이아웃에서; 바닥 시트
@@ -2765,10 +2877,35 @@ import { Markdown } from "@getpaseo/plugin/client/ui";
 <Markdown>{"## Review\n\nThe checks **passed**."}</Markdown>;
 ```
 
-`children` 유일한 소품이며 문자열이어야 합니다. 업데이트하면 새 콘텐츠가 렌더링됩니다.
-즉시; 빈 문자열은 아무것도 렌더링하지 않습니다. 호스트는 테마, 텍스트 선택,
-코드 블록, 테이블, 다이어그램 및 링크 처리. Workspace 파일 링크 및 이미지 사용
-포함된 표면이 이를 제공하는 경우 작업공간 컨텍스트입니다.
+| 소품          | 유형                                     | 의미                                                                                                                                                                                                                                               |
+| ----------- | ------------------------ | ------------------------------------------------------------------------ |
+| `children`  | `string`                 | 마크다운. 업데이트하면 새 콘텐츠가 렌더링됩니다. `""`는 아무것도 렌더링하지 않습니다. |
+| `workspace` | `WorkspaceRef \| string` | 선택 사항. 콘텐츠가 속하는 작업공간입니다. |
+
+호스트는 테마, 텍스트 선택, 코드 블록, 테이블, 다이어그램 및 링크 처리를 제공합니다. 호스트의
+[마크다운 매처](#markdown-matchers)가 적용됩니다.
+
+상대 파일 링크 및 이미지와 `#12` 같은 코드 호스팅 서비스 참조는 작업공간을 기준으로
+해석됩니다. 작업공간 패널처럼 작업공간 안에 있으면 `Markdown`이 해당 작업공간을 사용합니다. 화면, 설정 화면,
+사이드바 항목이나 다른 작업공간을 사용하려는 경우 `workspace`를 전달하세요. 문자열 값은
+플러그인의 호스트에 있는 작업공간 ID입니다. `WorkspaceRef`는 다른 호스트를 가리킬 수도 있습니다.
+
+```tsx
+import { Markdown } from "@getpaseo/plugin/client/ui";
+
+export function Summary({ workspaceId }: { workspaceId: string }) {
+  return (
+    <Markdown workspace={workspaceId}>
+      {"Fixes #12 in [the parser](src/parser.ts:42).\n\n![Timings](docs/timings.png)"}
+    </Markdown>
+  );
+}
+```
+
+`workspace`가 지정되면 파일 링크는 해당 작업공간에서 파일을 열고 Markdown이 있는 팝오버,
+모달 또는 컴팩트 사이드바를 닫습니다. 호스트에 해당 작업공간이 없다면 링크를 해석할 수
+없습니다. `workspace`에는 0.22.4보다 새로운 Paseo 앱이 필요합니다. 이전 앱은 이를 무시하므로
+플러그인이 이러한 링크에 의존한다면 [`requirements.app`](#requirements)를 지정하세요.
 
 구성 요소는 페이지 패딩이나 스크롤 컨테이너를 추가하지 않습니다. 주변 레이아웃을 사용하거나
 필요할 때 스크롤 보기. 콘텐츠를 가져오고 로드 또는 오류 상태를 표시하는 작업에 속합니다.
@@ -3111,6 +3248,8 @@ client.addWorkspacePanel({ id: "review", title: "Review", icon: { svg: reviewIco
 | ------------------------- | ------------------------------------------------------------------------------- |
 | `theme`, `host`, `layout` | As in `PluginScreenProps`.                                                      |
 | `agentId`                 | 대화의 에이전트 ID입니다.                                                    |
+| `workspaceId`             | 에이전트의 작업공간입니다. 여기에 아무것도 없고 이전 앱에서는 정의되지 않습니다.      |
+| `navigation` | `PluginScreenProps`와 동일합니다. 이전 앱은 값을 전달하지 않습니다. |
 | `openScreen(input)`       | 이 플러그인의 화면 중 하나를 엽니다. `{ screenId, params? }`. 알 수 없는 ID가 발생합니다. |
 
 바닥글 항목은 플러그인 클라이언트를 prop으로 받지 않습니다. 오디오를 재생하려면 기여 클로저의 `client.playAudio`를 구성 요소에 전달하세요. 클라이언트에 접근할 수 있는 명령 또는 작업 핸들러에서도 오디오를 재생할 수 있습니다.
@@ -3220,7 +3359,8 @@ export default function contribute(client: PluginClientContext) {
 }
 ```
 
-`query.itemType` 안정적이고 거친 선택자입니다. 내부에서 선택한 항목을 검사합니다. `transform` 에 대한
+`query.itemType`은 안정적인 상위 수준 선택자입니다. Paseo는 `"plugin"` 항목을
+변환기에 전달하지 않습니다. `transform` 안에서 선택된 항목을 검사하세요.
 공급자 또는 도구별 인식. 돌아오는 중 `undefined` 원래 항목을 유지합니다. 돌아오는 중
 `items` 그것을 대체합니다; 빈 배열이 이를 제거합니다. 품목 `data` JSON과 호환되어야 합니다. 는 `phase`
 입력은 `"streaming"` 라이브 어시스턴트 메시지, 도구 호출 실행 및 추론 로딩
@@ -3232,6 +3372,11 @@ it is `"complete"` 커밋되거나 가져온 메시지와 완성된 도구 또�
 각 교체는 선택적 플러그인 로컬을 설정할 수 있습니다. `id`; 그렇지 않으면 Paseo는 해당 인덱스를 사용합니다.
 소스 항목의 출력.
 
+`user_message` 항목은 `images`에 이미지만 나열하며 다른 첨부 파일은 포함하지 않습니다. 이미지를
+전송한 클라이언트에서 기록이 다시 로드될 때까지 `path`는 `""`이고, 알 수 없는 `fileName` 또는
+`size`는 각각 `""` 또는 `0`입니다. 이미지 없는 프롬프트에는 `images`가 없으므로 `item.images?.length`를 검사하고,
+이미지를 열기 전에 `path`를 확인하세요.
+
 도구 호출 항목은 공급자별 값을 전달할 수 있습니다. `item.metadata`, 다음과 같이 입력됨
 `Record<string, unknown>`. 키를 사용하기 전에 키가 존재하는지, 예상하는 유형인지 확인하세요.
 
@@ -3240,7 +3385,11 @@ OMP가 의도를 기록하지 않을 때. OMP 19 이상에서는 활성화하지
 OMP `tools.intentTracing` 설정 또는 설정 `PI_INTENT_TRACING`. Paseo의 내장 타임라인은 그렇지 않습니다.
 그것을 표시하십시오.
 
-렌더러는 수신 `agentId`, `item`, `timestamp`, `theme`, `host`, 그리고 `layout`. Paseo가 검증함
+렌더러는 `agentId`, `workspaceId`, `item`, `timestamp`, `theme`, `host`, `layout`,
+`navigation`, `openScreen`을 받습니다. `workspaceId`는 에이전트의 작업공간이며 해당 에이전트가
+이 호스트에 작업공간이 없는 경우 정의되지 않습니다. `openScreen({ screenId, params? })`는 플러그인의 화면을 엽니다. 알 수 없는
+ID를 전달하면 예외가 발생합니다. 이전 앱은 `workspaceId`, `navigation`, `openScreen`을 전달하지 않으므로 해당 값이
+없으면 이를 필요로 하는 동작을 숨기세요. Paseo는 다음을 검증합니다.
 `item.data` 렌더링하기 전에 등록된 스키마를 사용합니다. 변압기를 동기식으로 유지하고
 결정론적. Paseo는 소스 항목 참조로 결과를 메모하고 다음에서 대체 ID를 도출합니다.
 소스 행이므로 하나의 스트리밍 항목에 대한 업데이트가 해당 렌더러를 다시 탑재하지 않습니다. 렌더링 `<StreamedText text={item.data.text} phase={item.data.phase} />` 에서
@@ -3290,11 +3439,117 @@ async function publishReview(agentId: string, { paseo }: PluginHandlerContext) {
 자르는 대신 제한하세요. 이 작업을 지원하는 데몬은 광고합니다.
 `server_info.features.pluginTimelineItems`.
 
+## 코드 블록 렌더러 {#code-block-renderers}
+
+`client.addCodeBlockRenderer({ id, languages, render })`는 일반 코드 블록 대신 요소를 사용하여 분리된 코드 블록을 그립니다. 표, 차트, 카드 등 텍스트보다 그려서 읽기 쉬운 콘텐츠에 사용하세요. 정리 함수를 반환합니다.
+
+이 플러그인은 `checklist` 코드 블록을 사용자가 선택할 수 있는 행으로 변환합니다.
+
+```tsx
+// index.client.tsx
+import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+
+function Checklist({ items, color }: { items: string[]; color: string }) {
+  const [done, setDone] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (index: number) => {
+    const next = new Set(done);
+    if (!next.delete(index)) next.add(index);
+    setDone(next);
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      {items.map((item, index) => (
+        <Pressable
+          key={index}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: done.has(index) }}
+          onPress={() => toggle(index)}
+        >
+          <Text style={{ color }}>
+            {done.has(index) ? "☑" : "☐"} {item}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export default function contribute(client: PluginClientContext) {
+  if (!client.addCodeBlockRenderer) return () => {};
+  return client.addCodeBlockRenderer({
+    id: "checklist",
+    languages: ["checklist"],
+    render({ code, phase, theme }) {
+      if (phase === "streaming") return null;
+      const items = code.split("\n").filter((line) => line.trim() !== "");
+      if (items.length === 0) return null;
+      return <Checklist items={items} color={theme.colors.foreground} />;
+    },
+  });
+}
+```
+
+| 필드                     | 의미                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `id`        | 플러그인의 코드 블록 렌더러 중에서 고유합니다. 소문자, 문자, 숫자, 하이픈 순입니다.               |
+| `languages` | 렌더링할 코드 블록 언어. 여는 백틱 또는 물결표 다음의 첫 단어이며 대소문자를 구분하지 않습니다. |
+| `render`    | 표시할 요소를 반환하거나, 블록을 그대로 두려면 `null` 또는 `undefined`를 반환합니다. 동기식으로 실행되므로 `async`가 아닙니다. |
+
+`render`는 컴포넌트가 아닌 일반 함수입니다. 이 안에서 후크를 호출하지 마세요. `<Checklist />` 같은 컴포넌트를 반환하고 그 컴포넌트에서 후크를 호출하세요. Paseo는 하나의 블록에 대해 `render`를 여러 번 호출할 수 있으므로 빠르게 실행되고 부작용이 없도록 구현하세요.
+
+`render`는 `PluginCodeBlockRenderInput`를 수신합니다.
+
+| 필드                     | 의미                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `code` | 코드 블록의 시작과 끝을 표시하는 펜스 사이의 텍스트입니다. |
+| `language`                | 블록의 언어는 소문자입니다. 하나의 렌더러가 여러 개를 처리할 수 있습니다.            |
+| `phase`                   | 이 블록이 아직 기록되는 동안에는 `"streaming"`, 그렇지 않으면 `"complete"`입니다. |
+| `context`                 | Markdown이 표시되는 위치입니다. 다음 표를 참조하세요.                               |
+| `theme`, `host`, `layout` | As in `PluginScreenProps`.                                                                        |
+
+`phase`는 각 블록의 상태를 나타냅니다. 에이전트가 나머지 답변을 작성 중이더라도 블록의 닫는 펜스가 완성되면 `"complete"`가 됩니다.
+
+`context`는 귀하가 얻을 ID를 결정합니다.
+
+| `context`     | ID                      | 블록이 있는 곳                                                                                  |
+| ------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `"agent"`     | `workspaceId`, `agentId` | 계획, 질문, 에이전트 패널, 작곡가 팝오버를 포함한 에이전트 채팅입니다.             |
+| `"workspace"` | `workspaceId`            | 파일 미리 보기, 끌어오기 요청 설명, 읽기 전용 하위 에이전트 채팅과 같은 기타 작업 영역 콘텐츠입니다. |
+| `"global"`    | 없음                     | 화면 중 하나와 같이 작업 공간 외부에서 마크다운합니다.                                       |
+
+ID를 읽기 전에 `context`를 확인하세요.
+
+```tsx
+render(input) {
+  if (input.context !== "agent") return null;
+  return <AgentCard agentId={input.agentId} source={input.code} />;
+}
+```
+
+렌더러는 플러그인 호스트의 마크다운(채팅, 계획 및 질문 카드, 파일 미리보기, 풀 요청 댓글 및 플러그인 UI의 [`<Markdown>`](#markdown))에 적용됩니다. Paseo의 변경 로그 또는 플러그인 갤러리의 README에는 적용되지 않습니다.
+
+여러 렌더러가 언어 이름을 지정하면 Paseo는 플러그인 ID, 등록 순으로 요청하고 반환된 첫 번째 요소를 사용합니다. `mermaid`용 렌더러는 Paseo 다이어그램 앞에 옵니다. 다이어그램을 유지하려면 `null`를 반환하세요. `math` 블록은 항상 방정식으로 그려지므로 렌더러가 이를 요구할 수 없습니다.
+
+실패하면 사용자에게 다음 코드가 남습니다.
+
+- `render`가 `null` 또는 `undefined`를 반환하거나 오류를 발생시키면 Paseo는 다음 렌더러에게 요청한 후 일반 코드 블록을 표시합니다.
+- 컴포넌트가 렌더링 중 예외를 발생시키면 Paseo는 일반 코드 블록을 표시합니다. 블록이 변경되거나 플러그인이 다시 로드되면 해당 요소의 렌더링을 다시 시도합니다.
+
+요소는 주위에 패딩이나 카드 없이 Markdown 열을 채웁니다. 웹과 데스크톱에서 선택 항목을 복사하면 원본 코드 블록이 복사됩니다. iOS 및 Android에서는 텍스트 선택이 요소에서 중지됩니다.
+
+구성요소 상태는 저장되지 않습니다. Paseo는 응답이 기록되는 동안과 응답이 완료되면 블록을 다시 마운트하여 상태를 재설정할 수 있습니다.
+
+이 API보다 오래된 앱에는 `addCodeBlockRenderer`가 없으므로 예제와 같이 확인하세요. [코드 블록 렌더러 예](https://github.com/getpaseo/paseo/tree/main/plugin-examples/code-block-renderers)는 `csv` 및 `tsv` 블록을 정렬 가능한 테이블로 그립니다.
+
 ## 테마 및 레이아웃
 
 플러그인 UI는 모든 Paseo 테마 전반에 걸쳐 데스크탑, 브라우저, iOS 및 Android에서 실행됩니다. `theme` 는 타자화된 것입니다 `PluginTheme` 활성 호스트 테마에서 매핑되었습니다. 색상과 간격은 해당 소품에서 나와야 합니다. 하드코딩된 색상 및 스타일 지정되지 않음 `Text` 호스트 테마가 변경되면 중단됩니다.
 
 다음과 같은 경우 스타일을 다시 만듭니다. `theme` or `layout.compact` 변화. `theme.fontSize` 노출하다 `PluginFontSizes` 토큰(`sm`, `base`, `lg`, `xl`, `"2xl"`, `"3xl"`, `"4xl"`, `content`, 그리고 `code`) 설정 > 모양(인터페이스, 콘텐츠 및 코드 크기)에 따라 크기가 조정됩니다. 왜냐하면 `theme.fontSize` 이전 Paseo 앱에서는 선택 사항이며 다음과 같은 숫자 대체를 제공합니다. `theme.fontSize?.base ?? 14`.
+
+`theme.appearance`는 [기여 테마](#contribute-a-theme)를 포함한 활성 테마의 경우 `"light"` 또는 `"dark"`입니다. 밝은 이미지, 어두운 이미지 등 색상 토큰으로 표현할 수 없는 것을 선택하는 데 사용합니다. 이전 앱은 아무것도 통과하지 못합니다.
 
 | 열쇠                             | 필수               | 다음 용도로 사용하세요.                          |
 | ------------------------------- | -------------------------- | ----------------------------------- |
@@ -3409,7 +3664,8 @@ diff, 구문, 터미널 및 그림자 파생.
 자신의 화면. 여러 호스트가 있는 경우에도 각 설치에는 고유한 값과 경로가 있습니다.
 동일한 플러그인을 설치하십시오.
 
-구성 요소가 수신합니다. `PluginSurfaceProps`. Paseo는 헤더, 후면 탐색, 안전 영역,
+구성요소는 `PluginSurfaceProps`를 수신합니다. 이전 앱은 설정 화면에 `navigation`를 전달하지 않으므로
+부재 시 필요한 작업을 숨깁니다. Paseo는 헤더, 뒤로 탐색, 안전 영역,
 스크롤하고 중앙에 있는 설정 열입니다. 컴팩트한 창은 전체 화면의 세부 사항을 보여줍니다. 넓은
 창은 설정 사이드바를 유지합니다. React Native 구성 요소를 사용하여 해당 프레임 내부에 콘텐츠를 렌더링합니다.
 비활성화되거나 제거된 플러그인은 뒤로 탐색이 작동하는 화면을 사용할 수 없게 합니다.
@@ -3690,7 +3946,7 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 에이전트 스냅샷 필드:
 
 | 필드               | 유형                                                           |
-| ------------------- | -------------------------------------------------------------- |
+| -------------------- | -------------------------------------------------------------- |
 | `id`                | `string`                                                       |
 | `workspaceId`       | `string`                                                       |
 | `provider`          | `string`                                                       |
@@ -3710,6 +3966,9 @@ const [state, setState] = useTabState(tab, schema, { view: "preview" });
 | `parentAgentId`     | `string \| null`                                               |
 | `labels`            | `Record<string, string>`                                       |
 | `metadata`          | `Readonly<Record<string, JsonValue>>`                          |
+| `lastUsage`          | `Readonly<AgentUsage> \| null`                                 |
+| `sessionMetrics`     | `readonly Readonly<AgentMetric>[]`                             |
+| `pendingPermissions` | `readonly AgentPermissionRequest[]`, 모든 수준에서 읽기 전용   |
 
 `backgroundWork.count` 셸 수이며 해당 차례 이후 실행 중인 에이전트를 모니터링합니다.
 그리고 `0` 살아있는 사람이 없을 때. 대리인은 다음과 같습니다. `idle` 와 `attentionReason: "finished"` 그 동안
@@ -3731,6 +3990,18 @@ if (busy === null) return null; // The agent is unavailable.
 백그라운드 작업 공간 읽기 `false` 백그라운드 에이전트로 생성되지 않은 경우 읽어보세요
 작업실 자체 `background` 그것을 위해. `backgroundWork` 그리고 `background` Paseo 0.16.0 필요 또는
 나중에.
+
+`lastUsage`는 공급자가 마지막으로 보고한 토큰, 비용 및 컨텍스트 창 수치를 보유합니다. `null`입니다
+공급자가 보고할 때까지, 그 안의 각 수치는 선택 사항입니다. `sessionMetrics`는
+표시용으로 이미 형식이 지정된 공급자 자체 `{ label, value, tone? }` 행입니다. `pendingPermissions`
+답변을 기다리는 요청을 보류합니다. 하나로 대답하다
+[`paseo.agents.ref(id).respondToPermission`](/docs/reference/sdk#agent-handle). 두 목록이 모두 비어 있습니다.
+보여줄 것이 없을 때. 보류 중인 요청이 동결되었으므로 정렬하기 전에 목록을 복사하거나
+`updatedPermissions: [...request.suggestions]`에서와 같이 다시 보냅니다. 하나를 다음으로 사용하는 도우미를 입력하세요.
+`PluginAgentSnapshot["pendingPermissions"][number]`; `AgentPermissionRequest`도 허용합니다. 이 세 가지 필드에는 0.22.4보다 최신 Paseo 앱이 필요합니다. 오래된 앱
+생략하므로 [`requirements.app`](#requirements)를 설정하거나 `?.`로 읽습니다. `AgentUsage` 가져오기,
+`AgentMetric`, `AgentMetricTone`, `AgentPermissionRequest` 및 `AgentPermissionResponse`
+`@getpaseo/plugin`.
 
 Paseo는 탭 포커스, 분할, 닫기, 지속성, 쿼리 상태, API/RPC 공급자 및 렌더링 오류 경계를 소유합니다. 플러그인, 패널, 컨텍스트, 작업 영역 또는 에이전트를 사용할 수 없는 복원된 탭은 작업 영역이 충돌하는 대신 사용할 수 없는 메시지와 함께 열려 있습니다.
 
@@ -4112,7 +4383,7 @@ export function PdfPanel({ file, theme }: PluginFilePanelProps) {
 
 ## HtmlFrame {#htmlframe}
 
-가져오기 `HtmlFrame` 에서 `@getpaseo/plugin/client/ui` 에이전트가 작성한 HTML 또는 타사 HTML을 실행하려면
+`@getpaseo/plugin/client/ui`에서 `HtmlFrame`를 가져와서 에이전트 작성 또는 타사 HTML를 실행합니다.
 모든 플랫폼에서 격리된 프레임. 파일 패널뿐만 아니라 모든 표면에 사용할 수 있습니다.
 
 ```tsx
@@ -4155,9 +4426,9 @@ const ref = useRef<HtmlFrameHandle>(null);
 기본 탐색이 거부되었습니다. 페이지가 프레임 내부에서 읽을 수 있는 모든 내용을 프레임으로 보낼 수 있습니다.
 원산지 `connectDomains`, 따라서 사용자가 승인한 출처만 나열하세요.
 
-**버전 요구 사항:** 도입된 릴리스보다 오래된 앱 `HtmlFrame` 수출하지 마세요
-(`HtmlFrame` is `undefined`). 확인하다 `if (HtmlFrame)` 이전 앱으로 돌아가거나 설정하려면
-`requirements.app` (or `requirements.paseo`) in `paseo-plugin.json` 해당 릴리스가 게시되면.
+**버전 요구 사항:** 0.20.0보다 오래된 앱은 `HtmlFrame`를 내보내지 않습니다.
+(값은 `undefined`입니다). 이전 앱에서 대체 동작을 하려면 `if (HtmlFrame)`으로 확인하거나
+`paseo-plugin.json`에서 `requirements.app`(또는 `requirements.paseo`)을 `>=0.20.0`으로 지정하세요.
 
 ## 명령 센터 항목
 
@@ -4171,6 +4442,7 @@ import { z } from "zod";
 
 const refreshReview = defineRpc({
   name: "review.refresh",
+  permissions: ["workspace.write"],
   input: z.object({ agentId: z.string(), scope: z.string().optional() }),
   output: z.object({ refreshed: z.boolean() }),
 });
@@ -4406,6 +4678,101 @@ client.addSlashCommand({
 우선 순위는 내장 클라이언트 명령, 플러그인 명령, 공급자 명령 순입니다. 낮은 우선순위
 충돌은 생략됩니다. 내장 별칭도 이름을 예약합니다. 안정적인 카탈로그의 첫 번째 플러그인
 순서는 플러그인 간의 충돌에서 승리합니다. 작성기에 첨부 파일이 있는 동안에는 명령이 실행되지 않습니다.
+
+## 마크다운 매처
+
+에이전트 응답의 `INC-4821`와 같이 Markdown의 텍스트를 누를 수 있도록 하려면 매처를 등록하세요.
+플러그인이 설치된 호스트의 마크다운(에이전트 메시지, 계획 및
+질문, 마크다운 파일 미리보기, 끌어오기 요청 패널 및 사용자 고유의
+[`<Markdown>`](#markdown). [마크다운 매처 예시](https://github.com/getpaseo/paseo/tree/main/plugin-examples/markdown-matcher)를 참조하세요.
+
+```ts
+client.addMarkdownMatcher({
+  id: "incident",
+  pattern: /\bINC-\d{3,8}\b/,
+  style: { color: "statusWarning", backgroundColor: "surface2" },
+  onPress({ match, context, openScreen }) {
+    openScreen({ screenId: "incident", params: { incident: match.text, from: context } });
+  },
+});
+```
+
+| 필드      | 필수 | 의미                                                                 |
+| --------- | -------- | ------------------------------------------------------------------------------- |
+| `id` | 예 | 플러그인 내에서 고유합니다. 소문자, 숫자, `-`를 사용하며 문자로 시작해야 합니다. |
+| `pattern` | 예      | [아래 한도](#matcher-patterns) 내의 `RegExp`입니다.                        |
+| `style`   | 아니요       | `color`, `backgroundColor` 및 `underline`. 링크처럼 보이도록 생략하세요.        |
+| `onPress` | 예 | 누르기 컨텍스트를 전달받아 호출됩니다. Promise를 반환할 수 있습니다. |
+
+`addMarkdownMatcher`는 등록을 제거하는 함수를 반환합니다.
+
+### 일치하는 항목이 나타나는 위치
+
+- 매처는 일반 텍스트만 검사합니다. 인라인 코드, 코드 블록, 링크, 이미지, 수식은 건너뛰며
+  `ENG-**12**` 같은 서식의 경계를 넘어 매칭할 수 없습니다.
+- URL, 파일 경로 및 `#123` 참조처럼 Paseo 자체 링크가 우선합니다.
+- 매처 두 개가 같은 텍스트와 일치하면 플러그인 ID 정렬 순서가 더 앞인 플러그인이 우선하고, 같은 플러그인에서는
+  먼저 등록한 매처가 우선합니다. 더 좁은 패턴을 먼저 등록하세요.
+- 매칭된 텍스트 그 자체로만 어느 매처가 일치 항목을 처리할지 결정하므로 전후방 탐색으로 두 매처를
+  구분할 수 없습니다. `(?<=@)INC-\d+`를 `INC-\d+`보다 먼저 등록하면 첫 번째 매처가 접두사 없는
+  `INC-1`에도 동작과 스타일을 적용합니다.
+- 아직 스트리밍 중인 응답 끝의 일치 항목은 더 많은 텍스트가 도착할 때까지 누르기를 무시합니다.
+- 매칭된 텍스트를 길게 누르거나 마우스 오른쪽 버튼으로 클릭해도 링크 메뉴는 열리지 않습니다.
+
+### 매치 스타일
+
+`style`가 없으면 일치 항목이 링크처럼 보입니다. 모든 `style`는 링크 색상과 밑줄을 제거합니다.
+일치 항목은 주변 텍스트 색상과 사용자가 설정한 색상만 사용합니다.
+
+`color` 및 `backgroundColor`는 [테마 색상 이름](#theme-and-layout)을 사용합니다. 예: `accent` 또는
+`statusWarning`이므로 사용자의 테마를 따릅니다. `underline`는 부울입니다.
+
+### 누르기 컨텍스트
+
+`onPress`는 `match.text`와 함께 텍스트가 표시된 위치에 따라 선택된
+[명령 센터 항목](#command-center-items)과 동일한 컨텍스트를 전달받습니다.
+
+| `context`     | 텍스트가 있는 곳                                   | 추가                                    |
+| ------------- | --------------------------------------------------- | --------------------------------------- |
+| `"agent"`     | 에이전트 채팅                                     | `workspace`, `agent`, `workspaceLayout` |
+| `"workspace"` | 파일 미리보기와 같은 작업공간 보기            | `workspace`, `workspaceLayout`          |
+| `"global"`    | 작업 공간 외부의 플러그인 화면 또는 사이드바 보기 | 아무것도 아님                                 |
+
+[`<Markdown workspace>`](#markdown)는 렌더링 위치와 관계없이 지정된 작업공간을 기준으로
+컨텍스트를 결정합니다. 해당 작업공간의 컨텍스트는 `"workspace"`이며, 주변 에이전트가
+그 작업공간에 속하면 `"agent"`입니다. 다른 호스트의 `WorkspaceRef`는 해당 호스트의 매처를 사용합니다.
+
+`openScreen`과 `openSettings`는 매칭된 텍스트가 포함된 팝오버, 모달, 시트 또는 컴팩트
+사이드바를 먼저 닫습니다.
+
+`workspace` 또는 `agent`를 읽기 전에 `context`를 확인하세요. URL을 열려면
+`onPress` 안에서 [`openExternalUrl`](#external-links-and-workspace-browsers)을 직접 호출하세요. `onPress`에서
+예외가 발생하거나 반환한 Promise가 거부되면 Paseo가 토스트에 오류 메시지를 표시합니다.
+
+### 매처 패턴
+
+웹, 데스크톱, iOS, Android에서 동일한 패턴을 실행하므로 모든 플랫폼에서 같은 방식으로
+해석되고 빠르게 매칭할 수 있는 기능만 사용할 수 있습니다. 다른 패턴을 등록하면 예외가 발생하며 메시지에
+변경할 사항이 표시됩니다.
+
+|            | 지원됨                                                                                                              | 지원되지 않음                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 플래그      | ASCII 문자의 경우 `i`, `g`(무시)                                                                                   | `m`, `s`, `u`, `v`, `y`, `d`                                                 |
+| 문자 | 리터럴, `\d`, `\w`, `[A-Z0-9_-]` 같은 문자 클래스 | `.`, `\s`, `\D`, `\W`, `\S`, `[^…]`, `\p{…}` |
+| 경계 | `\b`, `\B`, `(?<![\w-])` 같은 한 문자 또는 문자 클래스의 전방 탐색 및 후방 탐색 | `^`, `$`, 더 긴 전후방 탐색 |
+| 반복 | 문자 또는 문자 클래스의 `?`, `*`, `+`, `{n,m}`(최대 64회). 그룹의 `?`, `{n}`, `{n,m}`(최대 16회) | 비탐욕적 반복, 그룹의 `*`, `+`, `{n,}`, 다른 반복 그룹에 포함된 반복 그룹 |
+| 그룹 | `(…)` 및 `(?:…)`, 패턴당 최대 32개의 선택지 | 역참조, 빈 선택지, 빈 텍스트와 일치할 수 있는 패턴 |
+
+빠르게 매칭을 ​​유지하려면:
+
+- `\b`, 후방 탐색 또는 고정 문자로 시작하세요. `\d+-ENG` 대신 `\bENG-\d+`를 사용합니다.
+- 무제한 반복 다음에 해당 반복도 매칭할 수 있는 텍스트를 배치하지 마세요. `\b\w+\d+`는 거부됩니다.
+- 선행 `\b` 또는 `\B` 뒤에는 항상 단어 문자이거나 항상 단어 문자가 아닌 항목이
+  오도록 하세요. `\b[A-Z.]` 대신 `\b[A-Z]`를 사용합니다.
+
+Markdown 매처가 출시되기 이전 앱에는 `addMarkdownMatcher`가 없습니다.
+[`requirements.app`](#requirements)를 이 기능이 포함된 릴리스로 설정하거나 호출하기 전에
+`client.addMarkdownMatcher`가 있는지 확인하세요.
 
 ## 헤더 버튼
 
@@ -4718,10 +5085,11 @@ Paseo는 검색이 실행되는 동안 "검색 중..."을 표시하고, 검색�
 | ------------------------- | ------------------------------------------------------------------------------------------------- |
 | `theme`, `host`, `layout` | As in `PluginScreenProps`.                                                                        |
 | `workspaceId`, `agentId`  | 탭의 작업 영역 및 에이전트 ID입니다.                                                                |
+| `navigation`              | `PluginScreenProps`에서와 같습니다. 대상을 열면 알약의 팝오버가 닫힙니다. 이전 앱은 아무것도 통과하지 못합니다.      |
 | `openScreen(input)`       | 이 플러그인의 화면 중 하나를 엽니다. `{ screenId, params? }`. 알 수 없는 화면 ID가 발생합니다.            |
 | `openPopover(Content)`    | 열림 `Content` 넓은 레이아웃에서는 압축 알약 위에 고정되고 컴팩트에서는 하단 시트로 고정됩니다. |
 
-`Content` 수신 `PluginComposerPillPopoverProps`: `PluginPopoverProps` (`theme`, `host`, `layout`, `close()`, 그리고 `openScreen(input)`) 플러스 알약 `workspaceId` 그리고 `agentId`. 구성 요소 유형 `ComponentType<PluginPopoverProps>` 여전히 작동합니다. 그것을 입력 `PluginComposerPillPopoverProps` ID를 읽으려면. 이전 앱은 두 ID를 모두 전달하지 않으므로 둘 다 `undefined` 거기. 이를 읽는 플러그인을 게시하기 전에 해당 항목을 추가하는 릴리스로 앱 최소값을 높이세요. `requirements.app` 매니페스트에 있으면 그렇지 않으면 `requirements.paseo` (참조 [요구 사항](#requirements)). 이 릴리스는 아직 할당되지 않았습니다. 화면을 열면 팝오버가 닫힙니다. 모든 플러그인 팝오버와 마찬가지로, `Content` 호스트 스크롤 래퍼나 외부 패딩이 없는 원시 경계 캔버스를 받습니다. 자체 패딩을 제공하고 사용합니다. `ScrollView` 에서 `@getpaseo/plugin/client/ui` 스크롤 가능한 본문의 경우 데스크톱 팝오버와 모바일 하단 시트에서 동일한 레이아웃이 작동합니다.
+`Content`는 `PluginComposerPillPopoverProps`: `PluginPopoverProps`(`theme`, `host`, `layout`, `navigation`, `close()` 및 `openScreen(input)`)와 알약의 `workspaceId` 및 `agentId`를 수신합니다. `ComponentType<PluginPopoverProps>` 유형의 구성요소는 여전히 작동합니다. ID를 읽으려면 `PluginComposerPillPopoverProps`를 입력하세요. 이전 앱은 두 ID를 모두 전달하지 않으므로 둘 다 `undefined`입니다. 이를 읽는 플러그인을 게시하기 전에 매니페스트에 있는 경우 앱 최소값을 `>=0.20.0`: `requirements.app`로 높이고, 그렇지 않은 경우 `requirements.paseo`로 ​​높이세요([요구 사항](#requirements) 참조). 화면, 에이전트, 작업 영역 또는 브라우저를 열면 팝오버가 닫힙니다. 모든 플러그인 팝오버와 마찬가지로 `Content`는 호스트 스크롤 래퍼나 외부 패딩이 없는 원시 경계 캔버스를 받습니다. 자체 패딩을 제공하고 스크롤 가능한 본문에 `@getpaseo/plugin/client/ui`의 `ScrollView`를 사용하므로 동일한 레이아웃이 데스크톱 팝오버와 모바일 하단 시트에서 작동합니다.
 
 렌더링 `ComposerPill` 에서 `@getpaseo/plugin/client/ui`, 또는 반환 `null` 표시할 내용이 없을 때(복귀) `null` 트랙에 간격이 남지 않습니다.) 던지는 아이템은 아무것도 렌더링하지 않습니다. 나머지 트랙은 계속 작동합니다.
 
@@ -4896,7 +5264,9 @@ Paseo는 숨겨진 항목을 필터링한 후 선행, 후행 및 연속 구분 �
 제공된 크기 내에서 React Native 아이콘 또는 표시기를 렌더링합니다. Paseo는 아이콘 슬롯을 제한하고
 모든 포인터 상호 작용을 소유합니다. 아이콘 구성 요소는 플러그인 후크를 사용할 수 있습니다.
 
-`PluginButtonContentProps` 포함 `theme`, `host`, `layout`, 대상 컨텍스트 및 `close()`.
+`PluginButtonContentProps`에는 `theme`, `host`, `layout`, `navigation`, 대상 컨텍스트가 포함됩니다.
+그리고 `close()`. `navigation`를 통해 대상을 열면 팝오버가 닫힙니다. 이전 앱은 통과하지 못했습니다.
+`navigation`이므로 해당 작업이 없을 때 필요한 작업을 숨깁니다.
 Paseo는 앵커링, 경계(`minWidth: 280`, `maxWidth: 420`, `maxHeight: 440` 데스크탑에서; 최대 80%
 컴팩트 레이아웃에서 하단 안전 영역 여유 공간이 있는 시트 높이), 시트 프리젠테이션 및 손
 구성 요소는 호스트 스크롤 래퍼나 외부 패딩이 없는 원시 경계 캔버스입니다. 나만의 것을 공급하세요
@@ -5085,6 +5455,7 @@ import { z } from "zod";
 
 export const greeting = defineRpc({
   name: "greeting.create",
+  permissions: ["workspace.read"],
   input: z.object({ name: z.string() }),
   output: z.object({ message: z.string() }),
 });
@@ -5141,15 +5512,15 @@ export default function contribute(server: PluginServerContext) {
 
 입력은 플러그인 프로세스에서 한 번 구문 분석됩니다. 출력은 클라이언트에서 한 번 구문 분석됩니다. 클라이언트에서 스키마 입력을 보내고 핸들러에서 출력 스키마 입력을 반환합니다. 스키마 변환은 수신 측에서 실행됩니다. RPC 이름은 소문자로 시작하며 소문자, 숫자, 점, 하이픈 또는 밑줄을 포함합니다. `useRpc()` 형식화된 비동기 함수를 반환합니다. 요청 상태, 캐싱 및 변형에는 TanStack 쿼리를 사용하세요.
 
-`defineRpc` 그리고 `defineSubscription` 선택 사항을 수락 `permissions` 필드(`DaemonPermission | readonly DaemonPermission[]`). 나열된 모든 권한은 액세스 권한을 부여합니다. 생략 `permissions` 내부적으로 기본값은 `["daemon.manage"]`.
+`defineRpc`와 `defineSubscription`은 선택적인 `permissions` 필드(`DaemonPermission | readonly DaemonPermission[]`)를 받습니다. 목록에 있는 권한 중 하나만 보유해도 접근할 수 있습니다. `permissions`를 생략하면 기본값은 `["daemon.manage"]`(소유자 전용)입니다. 공동 작업자도 플러그인 UI(`daemon.read`만 필요)는 볼 수 있지만, 그 사용자가 보유한 권한(예: `["workspace.read"]` 또는 `["workspace.write"]`)을 선언하지 않으면 모든 RPC 또는 구독 요청이 거부됩니다.
 
 RPC 또는 구독 처리기 내부에서 `context` 운반하다 `{ paseo, account, origin }`:
 
-- `context.paseo`는 데몬의 IPC 채널을 통해 호출한 `account`를 대신해 동작합니다. 데몬은 호출자의 현재 권한과 세션에서 허용하는 권한의 교집합을 적용하고, 호출자의 계정을 자동으로 기록합니다. 호출자의 권한 변경이나 철회는 구독 중에도 즉시 적용됩니다. 이 컨텍스트는 RPC 핸들러가 반환하거나 구독이 해제될 때까지 사용할 수 있습니다. 그 이후에 컨텍스트나 여기서 얻은 핸들을 호출하면 `Caller-scoped context.paseo cannot be used after its handler returned` 오류가 발생합니다.
+- `context.paseo`는 호출자의 실시간 권한과 세션 권한 상한의 교집합으로 실행되며 호출자의 계정으로 기록합니다. 구독 중에도 권한 변경과 취소가 즉시 반영됩니다. RPC가 반환되거나 구독이 해제될 때까지만 유효하며 그 이후 이를 호출하거나 이로부터 얻은 핸들을 호출하면 `Caller-scoped context.paseo cannot be used after its handler returned` 오류가 발생합니다.
 - `context.account` 소명이다 `PluginAccount` (`{ id, service, label, permissions, metadata }`).
 - `context.origin` 은 `PluginCallOrigin` (`{ sessionId?, agentId?, scheduleId?, transport? }`).
 
-백그라운드 타이머, 웹훅 또는 명시적으로 권한이 있는 작업의 경우 다음을 사용하세요. `server.paseo` on `PluginServerContext`. 플러그인 자체로 인증합니다. `plugin:<id>` 서비스 계정(`service: true`) 소유자 권한이 있습니다. 서비스 계정은 사람의 채팅 메시지 속성을 스탬프로 표시하지 않습니다.
+호출자가 시작한 작업에는 `context.paseo`를 사용하세요. `PluginServerContext`의 `server.paseo`는 백그라운드 타이머, 웹훅 또는 명시적으로 높은 권한이 필요한 작업용으로 사용하세요. 소유자 권한을 가진 플러그인 자체의 `plugin:<id>` 서비스 계정(`service: true`)으로 실행되며 채팅 메시지에 사람의 계정을 기록하지 않습니다.
 
 백엔드 코드는 플러그인 디렉터리에 설치된 Node API 및 종속성을 사용할 수 있습니다. 따라가다 [SDK 이벤트 계약](/docs/sdk/providers-and-events) 정리 및 타임라인 교체를 위해.
 
@@ -5167,6 +5538,7 @@ import { z } from "zod";
 
 export const diffWatch = defineSubscription({
   name: "diff.watch",
+  permissions: ["workspace.read"],
   input: z.object({ cwd: z.string(), from: z.string() }),
   event: z.object({ type: z.literal("changes"), files: z.array(z.string()) }),
 });
@@ -5247,6 +5619,7 @@ JSON. 규칙은 구독 이벤트, RPC 출력 및 RPC 입력에 적용됩니다. 
 ```ts
 export const thumbnail = defineRpc({
   name: "thumbnail.render",
+  permissions: ["workspace.read"],
   input: z.object({ path: z.string(), width: z.number() }),
   output: z.instanceof(Uint8Array),
 });
@@ -5291,6 +5664,7 @@ export function decodeMediaFrame(bytes: Uint8Array) {
 
 export const mediaStream = defineSubscription({
   name: "media.stream",
+  permissions: ["workspace.read"],
   input: z.object({ source: z.string() }),
   event: z.instanceof(Uint8Array),
 });
@@ -5364,6 +5738,7 @@ import { z } from "zod";
 
 export const searchIssues = defineRpc({
   name: "issues.search",
+  permissions: ["workspace.read"],
   input: z.object({ query: z.string() }),
   output: z.object({
     items: z.array(
