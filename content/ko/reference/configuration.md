@@ -44,8 +44,8 @@ category: References
 | `daemon.git.maxProcessesPerSecond`         | `number`             | `64`                                           | 초당 시작되는 Git 프로세스에 대한 양의 정수 제한입니다.                                                                                                   |
 | `daemon.git.maxProcessConcurrency`         | `number`             | `8`                                            | 동시 Git 프로세스에 대한 양의 정수 제한입니다.                                                                                                           |
 | `daemon.autoArchiveAfterMerge`             | `boolean`            | `false`                                        | 해당 분기가 병합된 후 안전한 작업 트리 작업 공간을 자동으로 보관합니다.                                                                                  |
-| `daemon.enableTerminalAgentHooks`          | `boolean`            | `false`                                        | 지원되는 공급자에 대한 터미널 에이전트 활동 후크를 설치하고 보고합니다.                                                                                     |
 | `daemon.appendSystemPrompt`                | `string`             | `""`                                           | 시작된 에이전트의 시스템 프롬프트에 추가 텍스트가 추가됩니다.                                                                                                  |
+| `daemon.defaultSystemPrompt`               | `boolean`            | `false`                                        | 대화형 에이전트에 Paseo에서 실행 중이라는 사실과 어떤 도구가 활성화되어 있는지 알려 주는 Paseo 기본 프롬프트를 추가합니다. |
 | `daemon.terminalProfiles`                  | `TerminalProfile[]`  | 내장된 기본값                              | 명명된 터미널 실행 명령. 각 품목은 받아들입니다 `{ id, name, command, args?, icon? }`. 명시적인 `[]` 내장된 기본값을 제거합니다.                          |
 | `daemon.agentProfiles`                     | `AgentProfile[]`     | —                                              | 명명된 에이전트 실행 번들. 각 품목은 받아들입니다 `{ id, name, provider, icon?, color?, model?, modeId?, thinkingOptionId?, options?, systemPrompt?, notes? }`.   |
 | `daemon.cors.allowedOrigins`               | `string[]`           | `["https://app.paseo.sh"]`                     | 브라우저 요청에 대해 CORS 원본이 허용됩니다.                                                                                                                    |
@@ -129,8 +129,8 @@ category: References
 - `daemon.usage.enabled`
 - `daemon.git.maxProcessesPerSecond` 그리고 `daemon.git.maxProcessConcurrency`
 - `daemon.autoArchiveAfterMerge`
-- `daemon.enableTerminalAgentHooks`
 - `daemon.appendSystemPrompt`
+- `daemon.defaultSystemPrompt`
 - `daemon.hostnames`, `daemon.cors.allowedOrigins`, 그리고 `daemon.trustedProxies`
 - `daemon.agentProfiles` 그리고 `daemon.terminalProfiles`
 - `agents.providers`
@@ -278,7 +278,4 @@ category: References
 | ----------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PASEO_AGENT_ID`              | 에이전트 프로세스                              | 실행 중인 에이전트 세션의 ID입니다. 다음과 같은 CLI 명령에서 사용됩니다. `paseo run`, `paseo send`, `paseo schedule`, 그리고 `paseo heartbeat` 호출 에이전트를 식별합니다. |
 | `PASEO_WORKSPACE_ID`          | 에이전트 프로세스, 터미널 및 `portScript` | 에이전트 또는 터미널을 소유한 작업공간의 ID입니다.                                                                                                               |
-| `PASEO_TERMINAL_ID`           | 작업 공간 터미널                          | 작업공간 터미널 세션의 ID입니다. 터미널 활동 후크 및 프로세스 정리에 사용됩니다.                                                                      |
-| `PASEO_ACTIVITY_TOKEN`        | 작업 공간 터미널                          | 데몬에 대한 터미널 활동 후크 콜백을 인증하는 터미널별 토큰입니다.                                                                               |
-| `PASEO_TERMINAL_ACTIVITY_URL` | 작업 공간 터미널                          | 터미널 활동 후크 이벤트를 수신하는 로컬 데몬 엔드포인트입니다.                                                                                                  |
-| `PASEO_HOOK_CLI`              | 작업 공간 터미널                          | 해결된 경로 `paseo` 설치된 터미널 에이전트 후크에 의해 호출되는 CLI 바이너리입니다.                                                                              |
+| `PASEO_TERMINAL_ID`           | 작업 공간 터미널                          | 작업 공간 터미널 세션의 ID입니다. 프로세스 정리에 사용됩니다. |

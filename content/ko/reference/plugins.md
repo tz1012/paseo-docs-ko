@@ -1431,6 +1431,8 @@ export default function contribute(server: PluginServerContext) {
 - `{ type: "workspace", workspaceId: string }` 작업 공간을 엽니다.
 - `{ type: "screen", screenId: string, params?: Record<string, string> }` URL 매개변수가 포함된 플러그인 화면을 엽니다.
 
+여러 사람이 공유하는 호스트에서는 `open` 대상에 따라 알림을 받을 사용자도 결정됩니다. `agent` 또는 `workspace` 대상은 해당 대상을 열 수 있는 사용자에게만 알림을 전달합니다. `screen` 대상이거나 대상이 없는 알림은 특정 프로젝트, 작업 공간 또는 폴더에만 접근할 수 있는 사용자에게 전송되지 않습니다.
+
 범위별로 중복 제거 및 속도 제한이 적용됩니다. 알림 `agent` 해당 에이전트에 대한 목표 수입니다. 다른 모든 알림은 플러그인에 포함됩니다. 두 명의 에이전트가 동일한 내용을 보낼 수 있습니다. `key`, 한 에이전트의 버스트가 다른 에이전트를 제한하지 않습니다. 모든 에이전트 대상 알림도 한도를 공유합니다. 즉, 버스트 60개, 매초 1개씩 다시 채워집니다.
 
 `server.notifications.send()` 다음 중 하나로 해결됩니다.
@@ -3506,10 +3508,21 @@ export default function contribute(client: PluginClientContext) {
 | `code` | 코드 블록의 시작과 끝을 표시하는 펜스 사이의 텍스트입니다. |
 | `language`                | 블록의 언어는 소문자입니다. 하나의 렌더러가 여러 개를 처리할 수 있습니다.            |
 | `phase`                   | 이 블록이 아직 기록되는 동안에는 `"streaming"`, 그렇지 않으면 `"complete"`입니다. |
+| `closed`                  | Markdown에 펜스를 닫는 줄이 있는지 나타냅니다. |
+| `messagePhase`            | 블록이 포함된 메시지의 작성이 끝나고 새 텍스트가 더 이상 나타나지 않을 때까지는 `"streaming"`, 그 이후에는 `"complete"`입니다. |
 | `context`                 | Markdown이 표시되는 위치입니다. 다음 표를 참조하세요.                               |
 | `theme`, `host`, `layout` | As in `PluginScreenProps`.                                                                        |
 
-`phase`는 각 블록의 상태를 나타냅니다. 에이전트가 나머지 답변을 작성 중이더라도 블록의 닫는 펜스가 완성되면 `"complete"`가 됩니다.
+`phase`와 `closed`는 개별 블록의 상태를 나타내며, `messagePhase`는 전체 메시지의 상태를 나타냅니다.
+
+| 블록의 상태 | `phase` | `closed` | `messagePhase` |
+| ----------- | ------- | -------- | -------------- |
+| 아직 작성 중 | `"streaming"` | `false` | `"streaming"` |
+| 블록이 닫혔으며 에이전트가 그 아래에서 계속 작성 중 | `"complete"` | `true` | `"streaming"` |
+| 작성이 완료된 메시지에서 블록이 닫힘 | `"complete"` | `true` | `"complete"` |
+| 작성이 완료된 메시지에서 닫는 줄이 없음 | `"complete"` | `false` | `"complete"` |
+
+양식 전송처럼 전체 응답이 끝난 뒤 수행해야 할 작업을 제공하려면 `messagePhase`가 `"complete"`가 될 때까지 기다리세요. Paseo는 매우 긴 메시지를 잘라낼 수 있으며, 이 경우 나머지 내용이 화면에 표시되지 않아도 `messagePhase`는 `"complete"`가 됩니다. 잘렸을 가능성이 있는 블록에 대해 작업을 수행하기 전에 `closed`를 확인하세요. 파일 미리 보기처럼 스트리밍하지 않는 Markdown에서는 `messagePhase`가 항상 `"complete"`입니다.
 
 `context`는 귀하가 얻을 ID를 결정합니다.
 
@@ -3535,7 +3548,7 @@ render(input) {
 실패하면 사용자에게 다음 코드가 남습니다.
 
 - `render`가 `null` 또는 `undefined`를 반환하거나 오류를 발생시키면 Paseo는 다음 렌더러에게 요청한 후 일반 코드 블록을 표시합니다.
-- 컴포넌트가 렌더링 중 예외를 발생시키면 Paseo는 일반 코드 블록을 표시합니다. 블록이 변경되거나 플러그인이 다시 로드되면 해당 요소의 렌더링을 다시 시도합니다.
+- 컴포넌트가 렌더링 중 예외를 발생시키면 Paseo는 일반 코드 블록을 표시합니다. 블록이나 해당 메시지의 단계가 변경되거나 플러그인이 다시 로드되면 해당 요소의 렌더링을 다시 시도합니다.
 
 요소는 주위에 패딩이나 카드 없이 Markdown 열을 채웁니다. 웹과 데스크톱에서 선택 항목을 복사하면 원본 코드 블록이 복사됩니다. iOS 및 Android에서는 텍스트 선택이 요소에서 중지됩니다.
 
@@ -6008,6 +6021,8 @@ Paseo가 소스 또는 자산을 제공, 생성하거나 기타 필요한 준비
 실행 랩 샌드박스 플러그인. **설정 → 플러그인**에서 플러그인의 점 3개 메뉴를 열고
 **필수** 전환, 실행 `paseo plugin require <id>`, 또는 추가 `"required": true` 아래 항목으로
 `plugins` in `config.json`.
+
+플러그인을 설치하면서 필수로 지정하려면 `paseo plugin install <source> --require`를 실행하세요. 플러그인을 필수로 지정할 수 없는 호스트는 설치 전에 명령을 거부합니다. 플러그인이 설치되었지만 필수로 지정할 수 없는 경우(예를 들어 `pluginsEnabled`가 `true`가 아닐 때) 명령은 종료 코드 `1`로 종료되며 플러그인은 설치된 상태로 유지됩니다. 보고된 원인을 해결한 뒤 `paseo plugin require <id>`를 실행하세요.
 
 - **시작**: 다음과 같은 경우 데몬이 시작을 거부합니다. `pluginsEnabled` 아니다 `true` 또는 활성화된 경우
   필수 플러그인이 컴파일, 로드 또는 초기화에 실패했습니다. 일정은 플러그인이 시작될 때까지 기다립니다.

@@ -571,7 +571,7 @@ paseo usage inspect claude:default --json
 | `paseo plugin init <directory>` | 유형 확인이 가능한 로컬 플러그인을 스캐폴드합니다. `--id <id>` 매니페스트 ID를 설정합니다(기본값은 디렉터리 이름). `--server-only` 클라이언트 UI 파일과 React 종속성을 생략합니다.                                                                                               |
 | `paseo plugin ls [id]`          | 원격 소스에 접속하지 않고 구성된 플러그인(또는 ID별로 하나의 플러그인)을 나열합니다.                                                                                                                                                                                  |
 | `paseo plugin logs <id>`        | 플러그인에 대한 최근 데몬 측 stdout 및 stderr을 표시합니다.                                                                                                                                                                                                           |
-| `paseo plugin install <source>` | 별칭 `add`. 레지스트리에서 신뢰하고 설치합니다(`owner/slug`), 로컬 디렉토리(`./plugin`), Git(`git:owner/repo` 또는 URL(선택사항) `:subdir`), or `npm:`. `--id <id>` 런타임 ID를 재정의합니다. `--ref <ref>` Git 참조를 고정합니다. `--path <path>` 하위 디렉터리를 설정합니다. |
+| `paseo plugin install <source>` | 별칭은 `add`입니다. 레지스트리(`owner/slug`), 로컬 디렉터리(`./plugin`), Git(`git:owner/repo` 또는 URL, 선택 사항으로 `:subdir`) 또는 `npm:`에서 플러그인을 신뢰하고 설치합니다. `--id <id>`는 런타임 ID를 재정의하고, `--ref <ref>`는 Git 참조를 고정하며, `--path <path>`는 하위 디렉터리를 설정합니다. `--require`는 설치된 플러그인을 [필수](/docs/reference/plugins#required-plugins)로도 지정합니다. |
 | `paseo plugin update [id]`      | 업데이트를 검토하고 적용합니다. `--all` 모든 플러그인을 확인합니다. `--check` 설치하지 않고 업데이트를 나열합니다. `--yes` 프롬프트 없이 적용됩니다. `--ref <ref>` Git 참조를 적용합니다. `--version <version>` npm 버전, 태그 또는 범위를 적용합니다.                                |
 | `paseo plugin reload <id>`      | 대기열에 있는 플러그인 작업 뒤에 대기하면서 플러그인을 중지하고 다시 시작합니다.                                                                                                                                                                                                     |
 | `paseo plugin enable <id>`      | 비활성화된 플러그인을 활성화합니다.                                                                                                                                                                                                                                         |
@@ -583,6 +583,7 @@ paseo usage inspect claude:default --json
 ```bash
 paseo plugin init ./my-plugin --server-only
 paseo plugin install owner/slug
+paseo plugin install owner/slug --require
 paseo plugin update --all --check
 paseo plugin require my-plugin --offline
 ```
@@ -616,8 +617,8 @@ paseo auth disconnect <source-id>
 
 :::
 
-:::entry[`paseo hooks <agent> <event>` — 단말 에이전트 활동 보고 {#paseo-hooks}]
-터미널 활동 표시기에 대한 터미널 에이전트 수명 주기 이벤트를 데몬에 다시 보고합니다. 읽기 `PASEO_TERMINAL_ID`, `PASEO_ACTIVITY_TOKEN`, 그리고 `PASEO_TERMINAL_ACTIVITY_URL` 환경에서(Stdin의 선택적 이벤트 JSON 포함) 해당 변수가 설정 해제되면 자동으로 종료됩니다.
+:::entry[`paseo hooks [agent] [event]` — 사용 중단된 무동작 명령 {#paseo-hooks}]
+정리되지 않은 구성에 남아 있는 터미널 에이전트 후크 항목으로 인해 에이전트 세션이 실패하지 않도록 아무 작업도 수행하지 않고 조용히 종료 코드 0을 반환하는 명령으로 유지됩니다. 이제 터미널 에이전트 상태는 OSC 7501을 통해 직접 보고됩니다.
 
 ```bash
 paseo hooks claude stop
